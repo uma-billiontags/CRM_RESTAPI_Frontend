@@ -1,0 +1,6 @@
+.legacy-dropdown-nav { position: relative; height: 56px; display: flex; align-items: center; flex: 0 0 auto; }
+.legacy-dropdown-nav > button { height: 100%; padding: 0; border: 0; color: #001737; background: transparent; font: inherit; font-size: 16px; cursor: pointer; }
+.legacy-dropdown-nav > button:hover, .legacy-dropdown-nav.is-open > button { color: #2783f3; }
+.legacy-dropdown-menu { position: absolute; z-index: 31; top: calc(100% - 1px); left: -14px; width: 240px; max-height: min(78vh, 720px); overflow-y: auto; padding: 4px 0; border: 1px solid #e5e7eb; border-radius: 0 0 5px 5px; background: #fff; box-shadow: 0 4px 10px rgba(0,0,0,.08); }
+.legacy-dropdown-menu button { display: block; width: 100%; padding: 10px 36px; border: 0; color: #68788c; background: #fff; text-align: left; font: inherit; font-size: 14px; line-height: 1.45; white-space: normal; cursor: pointer; }
+.legacy-dropdown-menu button:hover, .legacy-dropdown-menu button.selected { color: #001737; background: #f5f8fc; }
