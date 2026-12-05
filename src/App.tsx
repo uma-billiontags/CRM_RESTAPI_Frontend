@@ -23,7 +23,7 @@ function CampaignRoute() {
   if (tab === 'reports') return <DailyLineItemReportsPage />
   if (tab === 'bulk-upload-report') return <BulkReportUploadPage />
   if (tab === 'performance-of-line-items') return <LineItemPerformancePage />
-  return <InsertionOrderPage key={tab} activeTab={tabs[tab] ?? 'Campaign'} />
+  return <InsertionOrderPage key={tab} activeTab={tabs[tab] ?? 'Campaign'} initialAddCampaign={tab === 'add'} />
 }
 
 function CategoriesRoute() {
@@ -43,6 +43,7 @@ function App() {
         <Route path="companies" element={<CompanyDetailsPage />} />
         <Route path="client-requests" element={<ClientRequestsPage />} />
         <Route path="campaigns/sub-campaigns/:pk/report" element={<SubCampaignReportPage />} />
+        <Route path="campaigns/sub-campaigns/add" element={<InsertionOrderPage key="sub-campaign-add" activeTab="Sub Campaigns" initialAddSubCampaign />} />
         <Route path="campaigns/:tab?" element={<CampaignRoute />} />
         <Route path="invoices/:bucket?" element={<InvoicesPageRoute />} />
         <Route path="reports/:report?" element={<ReportsPage />} />

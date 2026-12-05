@@ -32,6 +32,7 @@ export function DashboardLayout() {
   const [logoutError, setLogoutError] = useState('')
   const path = location.pathname
   const campaignPath = path.startsWith('/campaigns')
+  const companyPath = path.startsWith('/companies')
   const invoiceActive = invoiceBucketByPath[path]
   const reportActive = reportByPath[path]
 
@@ -41,7 +42,7 @@ export function DashboardLayout() {
     catch (error) { setLogoutError(error instanceof Error ? error.message : 'Could not log out.') }
   }
 
-  return <div className="dashboard-page">
+  return <div className={`dashboard-page${companyPath ? ' company-module-page' : ''}`}>
     <header className="top-header">
       <NavLink className="brand-link" to="/" aria-label="Billiontags home"><img src="/brand-logo.png" alt="Billiontags" /></NavLink>
       <div className="user-tools"><span>Welcome, <strong>{user?.first_name || user?.username}</strong>.</span><a href="#change-password" onClick={(event) => event.preventDefault()}>Change password</a><span>/</span><button type="button" onClick={() => void handleLogout()}>Log out</button></div>
@@ -59,6 +60,6 @@ export function DashboardLayout() {
       {campaignTabs.map(([label, to]) => <NavLink key={to} to={to} end={to === '/campaigns'} className={({ isActive }) => isActive ? 'active' : ''}>{label}</NavLink>)}
     </nav>}
     {logoutError && <p className="dashboard-error" role="alert">{logoutError}</p>}
-    <main className={`dashboard-content${campaignPath ? ' module-content' : ''}`}><Outlet /></main>
+    <main className={`dashboard-content${campaignPath || companyPath ? ' module-content' : ''}`}><Outlet /></main>
   </div>
 }
