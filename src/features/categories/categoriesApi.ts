@@ -59,3 +59,22 @@ export async function apiRequest<T>(path: string, options: ApiOptions = {}): Pro
   })
   return (await parseResponse(response)) as T
 }
+
+export async function apiBlob(path: string, options: ApiOptions = {}): Promise<Blob> {
+  const { body, headers: inputHeaders, ...init } = options
+  const headers = new Headers(inputHeaders)
+  if (init.method && !['GET', 'HEAD', 'OPTIONS'].includes(init.method.toUpperCase())) {
+    if (!readCsrfToken()) await fetch(`${API_BASE_URL}/api/auth/csrf/`, { credentials: 'include' })
+    const token = readCsrfToken()
+    if (token) headers.set('X-CSRFToken', token)
+  }
+  let requestBody: BodyInit | undefined
+  if (body instanceof FormData) requestBody = body
+  else if (body !== undefined) { headers.set('Content-Type', 'application/json'); requestBody = JSON.stringify(body) }
+  const response = await fetch(`${API_BASE_URL}${path}`, { ...init, body: requestBody, headers, credentials: 'include' })
+  if (!response.ok) {
+    const payload = await response.json().catch(() => ({})) as { detail?: string }
+    throw new Error(payload.detail || `Request failed (HTTP ${response.status})`)
+  }
+  return response.blob()
+}
