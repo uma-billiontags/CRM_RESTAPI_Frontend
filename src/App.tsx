@@ -4,14 +4,18 @@ import { ProtectedRoute } from './auth/ProtectedRoute'
 import { DashboardLayout } from './layouts/DashboardLayout'
 import { LoginPage } from './features/login/LoginPage'
 import { HomePage } from './features/dashboard/HomePage'
-import { CompanyDetailsPage } from './features/companyDetails/CompanyDetailsPage'
+import { CompanyDetailsPage, CompanyWalletHistoryPage } from './features/companyDetails/CompanyDetailsPage'
 import { ClientRequestsPage } from './features/clientRequests/ClientRequestsPage'
 import { CategoriesPage } from './features/categories/CategoriesPage'
 import { InsertionOrderPage } from './features/insertionOrder/InsertionOrderPage'
+import { InsertionOrderDetailPage } from './features/insertionOrder/InsertionOrderDetailPage'
+import { ImportLineItemsPage } from './features/insertionOrder/ImportLineItemsPage'
 import { InvoicesPage } from './features/invoices/InvoicesPage'
 import { ReportsPage } from './features/reports/ReportsPage'
 import { BulkReportUploadPage, DailyLineItemReportsPage, LineItemPerformancePage } from './features/deliveryReports/DeliveryReportsPages'
 import { SubCampaignReportPage } from './features/insertionOrder/SubCampaignReportPage'
+import { LineItemReportsPage } from './features/insertionOrder/LineItemReportsPage'
+import { LineItemPerformanceConfigPage, LineItemPerformanceConfigRoute } from './features/insertionOrder/LineItemPerformanceConfigPage'
 
 function CampaignRoute() {
   const { tab = 'campaign' } = useParams()
@@ -23,7 +27,32 @@ function CampaignRoute() {
   if (tab === 'reports') return <DailyLineItemReportsPage />
   if (tab === 'bulk-upload-report') return <BulkReportUploadPage />
   if (tab === 'performance-of-line-items') return <LineItemPerformancePage />
+  if (tab === 'line-items') return <LineItemPerformanceConfigPage />
   return <InsertionOrderPage key={tab} activeTab={tabs[tab] ?? 'Campaign'} initialAddCampaign={tab === 'add'} />
+}
+
+function SubCampaignEditRoute() {
+  const { pk = '' } = useParams()
+  return <InsertionOrderPage key={`sub-campaign-edit-${pk}`} activeTab="Sub Campaigns" initialSubCampaignId={Number(pk)} />
+}
+
+function InsertionOrderAddRoute() {
+  return <InsertionOrderDetailPage />
+}
+
+function InsertionOrderEditRoute() {
+  const { pk = '' } = useParams()
+  return <InsertionOrderDetailPage id={Number(pk)} />
+}
+
+function ImportLineItemsRoute() {
+  const { pk = '' } = useParams()
+  return <ImportLineItemsPage id={Number(pk)} />
+}
+
+function LineItemReportsRoute() {
+  const { pk = '' } = useParams()
+  return <LineItemReportsPage id={Number(pk)} />
 }
 
 function CategoriesRoute() {
@@ -41,8 +70,16 @@ function App() {
         <Route index element={<HomePage />} />
         <Route path="home" element={<HomePage />} />
         <Route path="companies" element={<CompanyDetailsPage />} />
+        <Route path="companies/wallet-history" element={<CompanyWalletHistoryPage />} />
         <Route path="client-requests" element={<ClientRequestsPage />} />
         <Route path="campaigns/sub-campaigns/:pk/report" element={<SubCampaignReportPage />} />
+        <Route path="campaigns/line-items/:pk/reports" element={<LineItemReportsRoute />} />
+        <Route path="campaigns/line-items/add" element={<LineItemPerformanceConfigPage mode="form" />} />
+        <Route path="campaigns/line-items/:pk/edit" element={<LineItemPerformanceConfigRoute />} />
+        <Route path="campaigns/sub-campaigns/:pk/edit" element={<SubCampaignEditRoute />} />
+        <Route path="campaigns/insertion-orders/add" element={<InsertionOrderAddRoute />} />
+        <Route path="campaigns/insertion-orders/:pk/edit" element={<InsertionOrderEditRoute />} />
+        <Route path="campaigns/insertion-orders/:pk/import-line-items" element={<ImportLineItemsRoute />} />
         <Route path="campaigns/sub-campaigns/add" element={<InsertionOrderPage key="sub-campaign-add" activeTab="Sub Campaigns" initialAddSubCampaign />} />
         <Route path="campaigns/:tab?" element={<CampaignRoute />} />
         <Route path="invoices/:bucket?" element={<InvoicesPageRoute />} />

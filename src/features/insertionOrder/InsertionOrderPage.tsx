@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { apiRequest, getApiBaseUrl } from '../categories/categoriesApi'
+import { apiBlob, apiRequest, getApiBaseUrl } from '../categories/categoriesApi'
 import './insertionOrder.css'
 
 type Row = Record<string, unknown> & { id: number }
@@ -21,14 +21,14 @@ const sectionNames: Record<Section, string> = { campaigns: 'Campaigns', 'sub-cam
 const columns: Record<Section, [string, string][]> = {
   campaigns: [['campaign_id','Campaign ID'],['work_order_no','Client Campaign ID'],['name','Campaign Name'],['company_name','Client'],['start_date','Start Date'],['end_date','End Date'],['status','Status'],['total_volume','Total Volume Booked'],['total_impression','Total Volume Delivered'],['remaining_volume','Remaining Volume'],['total_clicks','Total Clicks'],['total_cost','Total Cost']],
   'sub-campaigns': [['campaign_id','Campaign ID'],['work_order_no','Client Campaign ID'],['campaign_name','Campaign Name'],['booking_id','Sub Campaign ID'],['name','Sub Campaign Name'],['start_date','Start Date'],['end_date','End Date'],['total_volume_booked','Total Volume Booked'],['total_volume_delivered','Total Volume Delivered'],['remaining_volume','Remaining Volume'],['status','Sub Campaign Status'],['report_status','Report Status']],
-  orders: [['sub_campaign_name','Sub Campaign'],['order_id','IO ID'],['name','IO Name'],['start_date','Start Date'],['end_date','End Date'],['total_impressions','Total Volume Booked'],['total_impression','Total Volume Delivered'],['remaining_volume','Remaining Volume'],['total_clicks','Total Clicks'],['total_cost','Total Cost'],['status','Status'],['contact_person_name','Contact Person']],
+  orders: [['sub_campaign_name','Sub Campaign'],['order_id','IO ID'],['name','IO Name'],['start_date','Start Date'],['end_date','End Date'],['total_impressions','Total Volumes'],['total_cost','Total Cost']],
   'line-items': [['campaign_id','Campaign ID'],['campaign_name','Campaign Name'],['sub_campaign_id','Sub Campaign ID'],['sub_campaign_name','Sub Campaign'],['io_id','IO ID'],['io_name','IO Name'],['item_id','Line Item ID'],['description','Line Item Name'],['ethnicity_name','Ethnicity'],['start_date','Start Date'],['end_date','End Date'],['ad_format_name','Ad Format'],['metric_name','Units'],['unit_cost','Unit Cost'],['volume','Volume'],['avg_ctr','Average CTR'],['net_cost','Net Cost'],['total_impression','Total Impression'],['total_clicks','Total Clicks'],['status','Status']],
 }
 const paths: Record<Section,string> = { campaigns:'/api/insertion-orders/campaigns/', 'sub-campaigns':'/api/insertion-orders/sub-campaigns/', orders:'/api/insertion-orders/orders/', 'line-items':'/api/insertion-orders/line-items/' }
 function newNestedLineItem(): NestedLineItem { return { report_id:'', category:'', description:'', ethinicity:'', start_date:'', end_date:'', ad_type:'', ad_metrics:'', unit_cost:'', volume:'', avg_ctr:'', status:'' } }
 function newInsertionOrderDraft(): NestedOrder { return { values:{ name:'', contact_person:'', work_order_no:'', report_id:'', start_date:'', end_date:'', geo:'', status:'', to_email:'' }, line_items:[newNestedLineItem()], signed_io:null } }
 
-export function InsertionOrderPage({ activeTab = 'Campaign', initialAddCampaign = false, initialAddSubCampaign = false }: { activeTab?: string; initialAddCampaign?: boolean; initialAddSubCampaign?: boolean }) {
+export function InsertionOrderPage({ activeTab = 'Campaign', initialAddCampaign = false, initialAddSubCampaign = false, initialSubCampaignId }: { activeTab?: string; initialAddCampaign?: boolean; initialAddSubCampaign?: boolean; initialSubCampaignId?: number }) {
   const navigate = useNavigate()
   const initialSections: Record<string, Section> = { Campaign: 'campaigns', 'Sub Campaigns': 'sub-campaigns', 'Insertion Orders': 'orders', Reports: 'line-items', 'Line Items': 'line-items', 'Bulk Upload Report': 'line-items', 'Performance of LineItems': 'line-items' }
   const [section, setSection] = useState<Section>(initialSections[activeTab] ?? 'campaigns')
@@ -45,13 +45,15 @@ export function InsertionOrderPage({ activeTab = 'Campaign', initialAddCampaign 
   const [loading, setLoading] = useState(false)
   const [page, setPage] = useState(1)
   const [count, setCount] = useState(0)
+  const [generatingIo, setGeneratingIo] = useState<number | null>(null)
   const [choices, setChoices] = useState<Record<string, Choice[]>>({})
   const [editor, setEditor] = useState<EditorState | null>(null)
   const [saving, setSaving] = useState(false)
   const [subCampaignDrafts, setSubCampaignDrafts] = useState<Record<string, string | boolean>[]>([])
   const [campaignFormPage, setCampaignFormPage] = useState(initialAddCampaign)
-  const [subCampaignFormPage, setSubCampaignFormPage] = useState(initialAddSubCampaign)
-  const [subCampaignId, setSubCampaignId] = useState<number | null>(null)
+  const [subCampaignFormPage, setSubCampaignFormPage] = useState(initialAddSubCampaign || Boolean(initialSubCampaignId))
+  const [returnToCampaignDetails, setReturnToCampaignDetails] = useState(false)
+  const [subCampaignId, setSubCampaignId] = useState<number | null>(initialSubCampaignId ?? null)
   const [subCampaignValues, setSubCampaignValues] = useState<Record<string, string | boolean>>({ campaign: '', report_id: '', name: '', start_date: '', end_date: '', status: '', is_active: true })
   const [insertionOrderDrafts, setInsertionOrderDrafts] = useState<NestedOrder[]>([newInsertionOrderDraft()])
   const load = useCallback(async () => {
@@ -65,7 +67,7 @@ export function InsertionOrderPage({ activeTab = 'Campaign', initialAddCampaign 
     if (endAfter) params.set('end_after', endAfter)
     if (endBefore) params.set('end_before', endBefore)
     params.set('page', String(page))
-    params.set('page_size', '100')
+    params.set('page_size', '20')
     try { const result = await apiRequest<Page>(paths[section] + '?' + params.toString()); setRows(result.results); setCount(result.count) }
     catch (e) { setError(e instanceof Error ? e.message : 'Could not load insertion order data.') }
     finally { setLoading(false) }
@@ -76,12 +78,34 @@ export function InsertionOrderPage({ activeTab = 'Campaign', initialAddCampaign 
     refreshChoices(); window.addEventListener('focus', refreshChoices)
     return () => window.removeEventListener('focus', refreshChoices)
   }, [])
-  function openEditor(row?: Row) {
+  async function openEditor(row?: Row) {
+    let source = row
+    if (row && section === 'campaigns') {
+      try { source = await apiRequest<Row>(`${paths.campaigns}${row.id}/`) }
+      catch (e) { setError(e instanceof Error ? e.message : 'Could not load campaign details.'); return }
+    }
     const values: Record<string, string | boolean> = {}
-    for (const field of editorFields[section]) { const value = row?.[field.name]; values[field.name] = field.type === 'checkbox' ? Boolean(value ?? true) : String(value ?? (field.name === 'status' && section !== 'campaigns' ? 'Scheduled' : '')) }
-    setEditor({ id: row?.id ?? null, values })
-    if (section === 'campaigns') { setCampaignFormPage(!row); setSubCampaignDrafts(row ? [] : [{ report_id: '', name: '', start_date: '', end_date: '', status: '', is_active: true }]) }
+    for (const field of editorFields[section]) { const value = source?.[field.name]; values[field.name] = field.type === 'checkbox' ? Boolean(value ?? true) : String(value ?? (field.name === 'status' && section !== 'campaigns' ? 'Scheduled' : '')) }
+    if (section === 'campaigns' && source?.campaign_id !== undefined) values.campaign_id = String(source.campaign_id)
+    setEditor({ id: source?.id ?? null, values })
+    if (section === 'campaigns') {
+      setCampaignFormPage(true)
+      const children = Array.isArray(source?.sub_campaigns) ? source.sub_campaigns as Record<string, unknown>[] : []
+      setSubCampaignDrafts(row ? children.map((child) => ({ ...child, id: String(child.id ?? ''), report_id: String(child.report_id ?? ''), name: String(child.name ?? ''), start_date: String(child.start_date ?? ''), end_date: String(child.end_date ?? ''), status: String(child.status ?? ''), is_active: Boolean(child.is_active) })) : [{ report_id: '', name: '', start_date: '', end_date: '', status: '', is_active: true }])
+    }
   }
+  async function editSubCampaignInsertionOrders(id: string | boolean | undefined, returnToCampaign = true) {
+    if (!id || typeof id === 'boolean') return
+    try {
+      const detail = await apiRequest<Row & { insertion_orders?: Row[] }>(`${paths['sub-campaigns']}${id}/`)
+      setSubCampaignId(Number(detail.id))
+      setSubCampaignValues({ campaign:String(detail.campaign ?? ''), report_id:String(detail.report_id ?? ''), name:String(detail.name ?? ''), start_date:String(detail.start_date ?? ''), end_date:String(detail.end_date ?? ''), status:String(detail.status ?? ''), is_active:Boolean(detail.is_active) })
+      setInsertionOrderDrafts((detail.insertion_orders ?? []).map((entry) => ({ id:Number(entry.id), order_id:String(entry.order_id ?? ''), created_on:String(entry.created_on ?? ''), io_file:entry.io_file ? String(entry.io_file) : null, values:{ name:String(entry.name ?? ''), contact_person:String(entry.contact_person ?? ''), work_order_no:String(entry.work_order_no ?? ''), report_id:String(entry.report_id ?? ''), start_date:String(entry.start_date ?? ''), end_date:String(entry.end_date ?? ''), geo:String(entry.geo ?? ''), status:String(entry.status ?? ''), to_email:String(entry.to_email ?? '') }, signed_io:null, line_items:(Array.isArray(entry.line_items) ? entry.line_items as Row[] : []).map((item) => ({ id:Number(item.id), report_id:String(item.report_id ?? ''), category:String(item.category ?? ''), description:String(item.description ?? ''), ethinicity:String(item.ethinicity ?? ''), start_date:String(item.start_date ?? ''), end_date:String(item.end_date ?? ''), ad_type:String(item.ad_type ?? ''), ad_metrics:String(item.ad_metrics ?? ''), unit_cost:String(item.unit_cost ?? ''), volume:String(item.volume ?? ''), avg_ctr:String(item.avg_ctr ?? ''), status:String(item.status ?? '') })) })))
+      if (!detail.insertion_orders?.length) setInsertionOrderDrafts([newInsertionOrderDraft()])
+      setReturnToCampaignDetails(returnToCampaign); setCampaignFormPage(false); setSubCampaignFormPage(true)
+    } catch (e) { setError(e instanceof Error ? e.message : 'Could not load subcampaign details.') }
+  }
+  useEffect(() => { if (initialSubCampaignId) void editSubCampaignInsertionOrders(String(initialSubCampaignId), false) }, [initialSubCampaignId])
   useEffect(() => { if (initialAddCampaign && !editor && choices.companies?.length) openEditor() }, [initialAddCampaign, editor, choices.companies])
   async function saveEditor(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); if (!editor) return
@@ -90,8 +114,9 @@ export function InsertionOrderPage({ activeTab = 'Campaign', initialAddCampaign 
     setSaving(true); setError('')
     try {
       const payload: Record<string, unknown> = { ...editor.values }
+      delete payload.campaign_id
       for (const key of ['payment_term','category']) if (payload[key] === '') payload[key] = null
-      if (section === 'campaigns' && campaignFormPage) payload.sub_campaigns = subCampaignDrafts.filter((item) => String(item.name || '').trim()).map((item) => ({ ...item }))
+      if (section === 'campaigns' && campaignFormPage) payload.sub_campaigns = subCampaignDrafts.filter((item) => String(item.name || '').trim()).map((item) => ({ ...(item.id ? { id: Number(item.id) } : {}), report_id: item.report_id || '', name: item.name || '', start_date: item.start_date || '', end_date: item.end_date || '', status: item.status || '', is_active: Boolean(item.is_active) }))
       const saved = await apiRequest<Row & { sub_campaigns?: Record<string, unknown>[] }>(paths[section] + (editor.id ? `${editor.id}/` : ''), { method: editor.id ? 'PATCH' : 'POST', body: payload })
       if (section === 'campaigns' && campaignFormPage && intent === 'continue') {
         const values: Record<string, string | boolean> = {}
@@ -120,7 +145,7 @@ export function InsertionOrderPage({ activeTab = 'Campaign', initialAddCampaign 
         insertion_orders: insertionOrderDrafts.map((order) => ({
           ...(order.id ? { id: order.id } : {}),
           ...order.values,
-          line_items: order.line_items.map((item) => ({ ...item, ...(item.id ? { id: item.id } : {}), category: item.category || null })),
+          
         })),
       }
       const saved = await apiRequest<Row & { insertion_orders?: Row[] }>(paths['sub-campaigns'] + (subCampaignId ? `${subCampaignId}/` : ''), { method: subCampaignId ? 'PATCH' : 'POST', body: payload })
@@ -131,7 +156,10 @@ export function InsertionOrderPage({ activeTab = 'Campaign', initialAddCampaign 
           await apiRequest(paths.orders + `${savedOrder.id}/`, { method:'PATCH', body:upload })
         }
       }
-      if (intent === 'add-another') {
+      if (returnToCampaignDetails && intent === 'save') {
+        setSubCampaignDrafts((items) => items.map((item) => String(item.id ?? '') === String(saved.id) ? { ...item, id:String(saved.id), report_id:String(saved.report_id ?? ''), name:String(saved.name ?? ''), start_date:String(saved.start_date ?? ''), end_date:String(saved.end_date ?? ''), status:String(saved.status ?? ''), is_active:Boolean(saved.is_active) } : item))
+        setSubCampaignFormPage(false); setCampaignFormPage(true); setReturnToCampaignDetails(false); setSection('campaigns')
+      } else if (intent === 'add-another') {
         setSubCampaignId(null)
         setSubCampaignValues({ campaign:'', report_id:'', name:'', start_date:'', end_date:'', status:'', is_active:true })
         setInsertionOrderDrafts([newInsertionOrderDraft()])
@@ -150,6 +178,29 @@ export function InsertionOrderPage({ activeTab = 'Campaign', initialAddCampaign 
     } catch (e) { setError(e instanceof Error ? e.message : 'Could not save the sub campaign.') }
     finally { setSaving(false) }
   }
+  async function generateIo(row: Row) {
+    setGeneratingIo(row.id); setError('')
+    try { await apiRequest<Row>(`${paths.orders}${row.id}/generate-io/`, { method: 'POST' }); await load() }
+    catch (e) { setError(e instanceof Error ? e.message : 'Could not generate the IO PDF.') }
+    finally { setGeneratingIo(null) }
+  }
+  async function viewIo(row: Row) {
+    setError('')
+    const tab = window.open('', '_blank')
+    if (!tab) { setError('Allow pop-ups to view the IO PDF.'); return }
+    tab.document.write('<title>Loading IO PDF...</title><p style="font:16px Arial;padding:24px">Loading IO PDF...</p>')
+    try {
+      const pdf = await apiBlob(`${paths.orders}${row.id}/view-file/`)
+      const url = URL.createObjectURL(pdf)
+      tab.location.replace(url)
+      window.setTimeout(() => URL.revokeObjectURL(url), 60000)
+    } catch (e) { tab.close(); setError(e instanceof Error ? e.message : 'Could not open the IO PDF.') }
+  }
+  async function sendIoEmail(row: Row) {
+    setError('')
+    try { const result = await apiRequest<{detail:string}>(`${paths.orders}${row.id}/send-email/`, { method: 'POST' }); window.alert(result.detail) }
+    catch (e) { setError(e instanceof Error ? e.message : 'Could not send the IO email.') }
+  }
   async function downloadCampaign(row: Row) {
     setError('')
     try {
@@ -162,11 +213,12 @@ export function InsertionOrderPage({ activeTab = 'Campaign', initialAddCampaign 
   async function downloadSubCampaignReport(row: Row) {
     setError('')
     try {
-      const response = await fetch(`${getApiBaseUrl()}/api/insertion-orders/sub-campaigns/${row.id}/report/?format=xlsx`, { credentials: 'include' })
-      if (!response.ok) { const body = await response.json().catch(() => ({})); throw new Error(body.detail || 'Could not download the subcampaign report.') }
+      const response = await fetch(`${getApiBaseUrl()}/api/insertion-orders/sub-campaigns/${row.id}/download-report/`, { credentials: 'include' })
+      if (!response.ok) { const body = await response.json().catch(() => ({})); throw new Error(body.detail || 'Could not download the sub campaign report.') }
       const url = URL.createObjectURL(await response.blob())
-      const link = document.createElement('a'); link.href = url; link.download = `${String(row.booking_id || 'sub-campaign')}.xlsx`; document.body.append(link); link.click(); link.remove(); URL.revokeObjectURL(url)
-    } catch (e) { setError(e instanceof Error ? e.message : 'Could not download the subcampaign report.') }
+      const baseName = String(row.name || row.booking_id || 'sub-campaign-report').slice(0, 30).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+      const link = document.createElement('a'); link.href = url; link.download = `${baseName || 'sub-campaign-report'}.xlsx`; document.body.append(link); link.click(); link.remove(); URL.revokeObjectURL(url)
+    } catch (e) { setError(e instanceof Error ? e.message : 'Could not download the sub campaign report.') }
   }
   function displayCell(row: Row, key: string) {
     if (key === 'start_date' || key === 'end_date') return campaignCell(row, key)
@@ -193,15 +245,19 @@ export function InsertionOrderPage({ activeTab = 'Campaign', initialAddCampaign 
     return String(value)
   }
   return <section className={`insertion-page${initialAddCampaign || editor && section === 'campaigns' && campaignFormPage ? ' campaign-creating' : ''}${subCampaignFormPage ? ' subcampaign-creating' : ''}`}>
+    {!subCampaignFormPage && <>
     {section === 'campaigns' ? <>
       <div className="campaign-list-toolbar"><form onSubmit={(event) => { event.preventDefault(); setPage(1); setSearch(searchDraft.trim()) }}><input aria-label="Search campaigns" value={searchDraft} onChange={(event) => setSearchDraft(event.target.value)} /><button type="submit">Search</button></form><button type="button" className="insertion-add-button" disabled={!Object.keys(choices).length} onClick={() => navigate('/campaigns/add')}>+ Add Campaign</button></div>
       <nav className="campaign-years" aria-label="Filter campaigns by year">{[2021,2022,2023,2024,2025,2026,2027].map((year) => <button type="button" key={year} className={startAfter === `${year}-01-01` ? 'active' : ''} onClick={() => filterCampaignYear(year)}>{year}</button>)}</nav>
-    </> : section === 'sub-campaigns' ? <div className="campaign-list-toolbar"><form onSubmit={(event) => { event.preventDefault(); setPage(1); setSearch(searchDraft.trim()) }}><input aria-label="Search sub campaigns" value={searchDraft} onChange={(event) => setSearchDraft(event.target.value)} /><button type="submit">Search</button></form><button type="button" className="insertion-add-button" disabled={!Object.keys(choices).length} onClick={() => navigate('/campaigns/sub-campaigns/add')}>+ Add Sub Campaign</button></div> : <div className="insertion-toolbar"><form onSubmit={(event) => { event.preventDefault(); setPage(1); setSearch(searchDraft.trim()) }}><input aria-label={`Search ${sectionNames[section]}`} value={searchDraft} onChange={(event) => setSearchDraft(event.target.value)} /><button type="submit">Search</button></form><div className="insertion-filters"><button type="button" className="insertion-add-button" disabled={!Object.keys(choices).length} onClick={() => openEditor()}>+ Add {section === 'orders' ? 'Insertion Order' : 'Line Item'}</button><label>Status <select value={status} onChange={(event) => { setPage(1); setStatus(event.target.value) }}><option value="">All</option>{['Scheduled','Live','Paused','Completed','Stopped'].map((value) => <option key={value}>{value}</option>)}</select></label><button type="button" className="insertion-back" onClick={back}>Back</button></div></div>}
+    </> : section === 'sub-campaigns' ? <div className="campaign-list-toolbar"><form onSubmit={(event) => { event.preventDefault(); setPage(1); setSearch(searchDraft.trim()) }}><input aria-label="Search sub campaigns" value={searchDraft} onChange={(event) => setSearchDraft(event.target.value)} /><button type="submit">Search</button></form><button type="button" className="insertion-add-button" disabled={!Object.keys(choices).length} onClick={() => navigate('/campaigns/sub-campaigns/add')}>+ Add Sub Campaign</button></div> : section === 'orders' ? <><div className="insertion-toolbar"><form onSubmit={(event) => { event.preventDefault(); setPage(1); setSearch(searchDraft.trim()) }}><input aria-label="Search insertion orders" value={searchDraft} onChange={(event) => setSearchDraft(event.target.value)} /><button type="submit">Search</button></form><button type="button" className="insertion-add-button" disabled={!Object.keys(choices).length} onClick={() => navigate('/campaigns/insertion-orders/add')}>+ Add Insertion Order</button></div><nav className="campaign-years io-years" aria-label="Filter insertion orders by year">{[2021,2022,2023,2024,2025,2026].map((year) => <button type="button" key={year} className={startAfter === `${year}-01-01` ? 'active' : ''} onClick={() => filterCampaignYear(year)}>{year}</button>)}</nav></> : <div className="insertion-toolbar"><form onSubmit={(event) => { event.preventDefault(); setPage(1); setSearch(searchDraft.trim()) }}><input aria-label={`Search ${sectionNames[section]}`} value={searchDraft} onChange={(event) => setSearchDraft(event.target.value)} /><button type="submit">Search</button></form><div className="insertion-filters"><button type="button" className="insertion-add-button" disabled={!Object.keys(choices).length} onClick={() => openEditor()}>+ Add Line Item</button><label>Status <select value={status} onChange={(event) => { setPage(1); setStatus(event.target.value) }}><option value="">All</option>{['Scheduled','Live','Paused','Completed','Stopped'].map((value) => <option key={value}>{value}</option>)}</select></label><button type="button" className="insertion-back" onClick={back}>Back</button></div></div>}
     {error && <div className="insertion-error" role="alert">{error}<button type="button" onClick={() => void load()}>Retry</button></div>}
-    <div className="insertion-table-frame">{loading ? <div className="insertion-loading">Loading {sectionNames[section].toLowerCase()}...</div> : <div className={`insertion-table-scroll${section === 'campaigns' ? ' campaign-table-scroll' : ''}`}><table className={`insertion-table${section === 'campaigns' ? ' campaign-list-table' : section === 'sub-campaigns' ? ' subcampaign-list-table' : ''}`}><thead><tr>{columns[section].filter(([key]) => !(section === 'sub-campaigns' && key === 'report_status')).map(([key,label]) => <th key={key}>{label}</th>)}{section === 'campaigns' ? <th>Download File</th> : section === 'sub-campaigns' ? <><th>View Report</th><th>Download Report</th><th>Report Status</th></> : <th>Actions</th>}</tr></thead><tbody>{rows.map((row) => <tr key={row.id}>{columns[section].filter(([key]) => !(section === 'sub-campaigns' && key === 'report_status')).map(([key]) => <td key={key}>{section === 'campaigns' ? key === 'campaign_id' ? <button type="button" className="campaign-id-link" onClick={() => openEditor(row)}>{campaignCell(row,key)}</button> : campaignCell(row,key) : section === 'sub-campaigns' && (key === 'campaign_id' || key === 'booking_id') ? <button type="button" className="campaign-id-link" onClick={() => openEditor(row)}>{displayCell(row,key)}</button> : section === 'sub-campaigns' && key === 'status' ? <span className={`subcampaign-status status-${String(row.status).toLowerCase()}`}>{String(row.status ?? '-')}</span> : displayCell(row,key)}</td>)}{section === 'campaigns' ? <td className="campaign-download-cell"><button type="button" className="campaign-download-button" onClick={() => void downloadCampaign(row)}>Download file</button></td> : section === 'sub-campaigns' ? <><td><button type="button" className="subcampaign-action-button" onClick={() => navigate(`/campaigns/sub-campaigns/${row.id}/report`)}>View Report</button></td><td><button type="button" className="subcampaign-action-button" onClick={() => void downloadSubCampaignReport(row)}>Download</button></td><td><ul className="subcampaign-report-status">{(Array.isArray(row.report_status) ? row.report_status as {line_item_id:string;name:string;percentage:number;tone:string}[] : []).map((entry) => <li className={entry.tone === 'under' ? 'under-delivery' : 'over-delivery'} key={entry.line_item_id}>{entry.name} - {entry.line_item_id} ({entry.percentage}%)</li>)}</ul></td></> : <td className="insertion-row-actions">{section !== 'line-items' && <button type="button" className="insertion-view-button" onClick={() => drill(row)}>{section === 'orders' ? 'Line Items' : 'View'}</button>}<button type="button" className="insertion-edit-button" onClick={() => openEditor(row)}>Edit</button></td>}</tr>)}{!rows.length && <tr><td colSpan={columns[section].length + 1} className="insertion-empty">No {sectionNames[section].toLowerCase()} found.</td></tr>}</tbody></table></div>}</div>
-    <div className={`insertion-count${section === 'campaigns' ? ' campaign-count' : ''}`}><span>{count.toLocaleString()} {sectionNames[section].toLowerCase()}</span><div><button type="button" disabled={page <= 1} onClick={() => setPage((current) => current - 1)}>Previous</button><span>Page {page} of {Math.max(1, Math.ceil(count / 100))}</span><button type="button" disabled={page >= Math.ceil(count / 100)} onClick={() => setPage((current) => current + 1)}>Next</button></div></div>
+    <div className={section === 'campaigns' || section === 'sub-campaigns' ? 'campaign-list-layout' : ''}>
+    <div className="campaign-list-main"><div className="insertion-table-frame">{loading ? <div className="insertion-loading">Loading {sectionNames[section].toLowerCase()}...</div> : <div className={`insertion-table-scroll${section === 'campaigns' ? ' campaign-table-scroll' : ''}`}><table className={`insertion-table${section === 'campaigns' ? ' campaign-list-table' : section === 'sub-campaigns' ? ' subcampaign-list-table' : section === 'orders' ? ' io-list-table' : ''}`}><thead><tr>{columns[section].filter(([key]) => !(section === 'sub-campaigns' && key === 'report_status')).map(([key,label]) => <th key={key}>{label}</th>)}{section === 'campaigns' ? <th>Download File</th> : section === 'sub-campaigns' ? <><th>View Report</th><th>Download Report</th><th>Report Status</th></> : section === 'orders' ? <><th>View IO</th><th>Send Email</th><th>Import Line Items</th></> : <th>Actions</th>}</tr></thead><tbody>{rows.map((row) => <tr key={row.id}>{columns[section].filter(([key]) => !(section === 'sub-campaigns' && key === 'report_status')).map(([key]) => <td key={key}>{section === 'campaigns' ? key === 'campaign_id' ? <button type="button" className="campaign-id-link" onClick={() => openEditor(row)}>{campaignCell(row,key)}</button> : campaignCell(row,key) : section === 'sub-campaigns' && key === 'campaign_id' ? <button type="button" className="campaign-id-link" onClick={() => navigate(`/campaigns/sub-campaigns/${row.id}/edit`)}>{displayCell(row,key)}</button> : section === 'orders' && key === 'sub_campaign_name' ? <Link className="io-subcampaign-link" to={`/campaigns/insertion-orders/${row.id}/edit`}>{displayCell(row,key)}</Link> : section === 'sub-campaigns' && key === 'status' ? <span className={`subcampaign-status status-${String(row.status).toLowerCase()}`}>{String(row.status ?? '-')}</span> : displayCell(row,key)}</td>)}{section === 'campaigns' ? <td className="campaign-download-cell"><button type="button" className="campaign-download-button" onClick={() => void downloadCampaign(row)}>Download file</button></td> : section === 'sub-campaigns' ? <><td><button type="button" className="subcampaign-action-button" onClick={() => navigate(`/campaigns/sub-campaigns/${row.id}/report`)}>View Report</button></td><td><button type="button" className="subcampaign-action-button" onClick={() => void downloadSubCampaignReport(row)}>Download</button></td><td><ul className="subcampaign-report-status">{(Array.isArray(row.report_status) ? row.report_status as {line_item_id:string;name:string;percentage:number;tone:string}[] : []).map((entry) => <li className={entry.tone === 'under' ? 'under-delivery' : 'over-delivery'} key={entry.line_item_id}>{entry.name} - {entry.line_item_id} ({entry.percentage}%)</li>)}</ul></td></> : section === 'orders' ? <><td className="insertion-row-actions io-file-actions"><button type="button" className="insertion-edit-button" disabled={generatingIo === row.id} onClick={() => void generateIo(row)}>{generatingIo === row.id ? 'Generating...' : 'Generate IO'}</button>{Boolean(row.io_file) && <button type="button" className="insertion-edit-button" onClick={() => void viewIo(row)}>View IO</button>}</td><td><button type="button" className="insertion-edit-button" onClick={() => void sendIoEmail(row)}>Send Email</button></td><td className="io-import-cell"><button type="button" className="insertion-edit-button" onClick={() => navigate(`/campaigns/insertion-orders/${row.id}/import-line-items`)}>Import Line Items</button></td></> : <td className="insertion-row-actions">{section !== 'line-items' && <button type="button" className="insertion-view-button" onClick={() => drill(row)}>{section === 'orders' ? 'Line Items' : 'View'}</button>}<button type="button" className="insertion-edit-button" onClick={() => openEditor(row)}>Edit</button></td>}</tr>)}{!rows.length && <tr><td colSpan={columns[section].length + (section === 'sub-campaigns' ? 3 : section === 'orders' ? 3 : 1)} className="insertion-empty">No {sectionNames[section].toLowerCase()} found.</td></tr>}</tbody></table></div>}</div>
+    <div className={`insertion-count${section === 'campaigns' ? ' campaign-count' : ''}`}><span>{count.toLocaleString()} {sectionNames[section].toLowerCase()}</span><div className="insertion-page-links">{(() => { const total = Math.max(1, Math.ceil(count / 20)); const items: (number | string)[] = total <= 7 ? Array.from({ length: total }, (_, i) => i + 1) : page <= 4 ? [1,2,3,4,'…',total - 1,total] : page >= total - 3 ? [1,'…',total - 4,total - 3,total - 2,total - 1,total] : [1,'…',page - 1,page,page + 1,'…',total]; return items.map((item, index) => typeof item === 'number' ? <button type="button" key={item} className={page === item ? 'active' : ''} disabled={page === item} onClick={() => setPage(item)}>{item}</button> : <span key={`${item}-${index}`}>{item}</span>) })()}<span>{count.toLocaleString()} {sectionNames[section]}</span></div></div></div>
     {section === 'sub-campaigns' && <aside className="campaign-list-sidebar subcampaign-list-sidebar"><section><h3>By Start Date</h3><input aria-label="Filter subcampaign start date" type="date" value={startAfter === startBefore ? startAfter : ''} onChange={(event) => { setStartAfter(event.target.value); setStartBefore(event.target.value); setPage(1) }} /></section><section><h3>By End Date</h3><input aria-label="Filter subcampaign end date" type="date" value={endAfter === endBefore ? endAfter : ''} onChange={(event) => { setEndAfter(event.target.value); setEndBefore(event.target.value); setPage(1) }} /></section><section><h3>By Sub Campaign Status</h3><select aria-label="Filter by subcampaign status" value={status} onChange={(event) => { setPage(1); setStatus(event.target.value) }}><option value="">All</option>{['Scheduled','Live','Paused','Completed','Stopped'].map((value) => <option key={value}>{value}</option>)}</select></section><section><h3>By Client Name</h3><select aria-label="Filter subcampaigns by client" value={company} onChange={(event) => { setPage(1); setCompany(event.target.value) }}><option value="">All</option>{(choices.companies ?? []).map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></section></aside>}
     {section === 'campaigns' && <aside className="campaign-list-sidebar"><section><h3>By Campaign Start Date</h3><input aria-label="Filter by campaign start date" type="date" value={startAfter === startBefore ? startAfter : ''} onChange={(event) => { setStartAfter(event.target.value); setStartBefore(event.target.value); setPage(1) }} /></section><section><h3>By Campaign End Date</h3><input aria-label="Filter by campaign end date" type="date" value={endAfter === endBefore ? endAfter : ''} onChange={(event) => { setEndAfter(event.target.value); setEndBefore(event.target.value); setPage(1) }} /></section><section><h3>By Status</h3><select aria-label="Filter by status" value={status} onChange={(event) => { setPage(1); setStatus(event.target.value) }}><option value="">All</option>{['Scheduled','Live','Paused','Completed','Stopped'].map((value) => <option key={value}>{value}</option>)}</select></section><section><h3>By Client Name</h3><select aria-label="Filter by client" value={company} onChange={(event) => { setPage(1); setCompany(event.target.value) }}><option value="">All</option>{(choices.companies ?? []).map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></section></aside>}
+    </div>
+    </>}
     {subCampaignFormPage ? <section className="campaign-create-page subcampaign-create-page">
       <nav className="campaign-create-breadcrumb" aria-label="Breadcrumb"><Link to="/home">Home</Link><span>&gt;</span><Link to="/campaigns">Campaign &amp; IO</Link><span>&gt;</span><Link to="/campaigns/sub-campaigns">Sub Campaigns</Link><span>&gt;</span><span aria-current="page">{subCampaignId ? 'Change Sub Campaign' : 'Add Sub Campaign'}</span></nav>
       {error && <div className="campaign-save-error" role="alert">{error}</div>}
@@ -219,9 +275,10 @@ export function InsertionOrderPage({ activeTab = 'Campaign', initialAddCampaign 
           </div></fieldset>
           <fieldset className="campaign-create-card campaign-subcampaign-card"><legend>Insertion Orders</legend>
             {insertionOrderDrafts.map((order, orderIndex) => <div className="subcampaign-inline nested-io-card" key={order.id ?? orderIndex}><h3>Insertion Order:</h3>
-              <section className="nested-io-section"><h4>New IO Info</h4><div className="subcampaign-admin-fields nested-io-info-grid">
-                <div className="subcampaign-readonly"><span>Line Items:</span><b>{order.line_items.some((line) => line.id) ? order.line_items.filter((line) => line.id).map((line) => String(line.item_id ?? line.id)).join(', ') : '-'}</b></div>
-                <div className="subcampaign-readonly"><span>IO ID:</span><b>{order.order_id || '-'}</b></div><div className="subcampaign-readonly"><span>IO Date:</span><b>{order.created_on ? new Date(order.created_on).toLocaleDateString() : '-'}</b></div><div className="subcampaign-readonly"><span>View IO:</span><b>{order.io_file ? <a href={order.io_file} target="_blank" rel="noreferrer">View IO</a> : '-'}</b></div><div className="subcampaign-readonly"><span>Generate IO:</span><b>-</b></div>
+              <section className="nested-io-section"><h4>New IO Info</h4><div className="nested-io-summary-grid">
+                <div className="subcampaign-readonly nested-io-line-items-summary"><span>Line Items:</span>{order.id ? <button type="button" className="insertion-add-button" onClick={() => navigate(`/campaigns/insertion-orders/${order.id}/edit`)}>Add/Edit Line Items</button> : <span>Save this insertion order before adding line items.</span>}</div>
+                <div className="subcampaign-readonly"><span>IO ID:</span><b>{order.order_id || '-'}</b></div><div className="subcampaign-readonly"><span>IO Date:</span><b>{order.created_on ? new Date(order.created_on).toLocaleDateString() : '-'}</b></div><div className="subcampaign-readonly"><span>View IO:</span><b>{order.io_file ? <a href={`${getApiBaseUrl()}/api/insertion-orders/orders/${order.id}/view-file/`} target="_blank" rel="noreferrer">View IO</a> : '-'}</b></div><div className="subcampaign-readonly"><span>Generate IO:</span><b>-</b></div>
+              </div><div className="subcampaign-admin-fields">
                 <label><span>IO Name:<i> *</i></span><input required maxLength={120} value={order.values.name} onChange={(event) => setInsertionOrderDrafts((items) => items.map((item,index) => index === orderIndex ? { ...item, values:{ ...item.values, name:event.target.value } } : item))} /></label>
                 <label><span>Contact person:<i> *</i></span><select required value={order.values.contact_person} onChange={(event) => setInsertionOrderDrafts((items) => items.map((item,index) => index === orderIndex ? { ...item, values:{ ...item.values, contact_person:event.target.value } } : item))}><option value="">---------</option>{(choices.contacts ?? []).filter((contact) => !choices.campaigns?.find((campaign) => String(campaign.id) === String(subCampaignValues.campaign))?.company_id || contact.company_id === choices.campaigns?.find((campaign) => String(campaign.id) === String(subCampaignValues.campaign))?.company_id).map((choice) => <option key={choice.id} value={choice.id}>{choice.label}</option>)}</select></label>
                 <label><span>Client Campaign ID:</span><input value={order.values.work_order_no} onChange={(event) => setInsertionOrderDrafts((items) => items.map((item,index) => index === orderIndex ? { ...item, values:{ ...item.values, work_order_no:event.target.value } } : item))} /></label>
@@ -231,12 +288,6 @@ export function InsertionOrderPage({ activeTab = 'Campaign', initialAddCampaign 
                 <label><span>Status:<i> *</i></span><select required value={order.values.status} onChange={(event) => setInsertionOrderDrafts((items) => items.map((item,index) => index === orderIndex ? { ...item, values:{ ...item.values, status:event.target.value } } : item))}><option value="">---------</option>{(choices.statuses ?? []).map((choice) => <option key={choice.value} value={choice.value}>{choice.label}</option>)}</select></label>
               </div></section>
               <section className="nested-io-section"><h4>Official Purpose</h4><div className="subcampaign-admin-fields"><label><span>To email:</span><input type="email" value={order.values.to_email} onChange={(event) => setInsertionOrderDrafts((items) => items.map((item,index) => index === orderIndex ? { ...item, values:{ ...item.values, to_email:event.target.value } } : item))} /></label><label><span>Signed IO:</span><input type="file" accept=".pdf,.doc,.docx,.png,.jpg,.jpeg" onChange={(event) => setInsertionOrderDrafts((items) => items.map((item,index) => index === orderIndex ? { ...item, signed_io:event.target.files?.[0] ?? null } : item))} /></label><div className="subcampaign-readonly"><span>Created By:</span><b>Current user</b></div></div></section>
-              <section className="nested-line-items"><h4>Line Items</h4>{order.line_items.map((lineItem,lineIndex) => <article className="nested-line-item" key={lineItem.id ?? lineIndex}><h5>Line Item: {lineItem.id ? String(lineItem.id) : '-'}</h5><div className="subcampaign-admin-fields">
-                {([
-                  ['report_id','Reports','text',null],['category','Category','select','categories'],['description','Name','text',null],['ethinicity','Ethnicity','select','ethnicities'],['start_date','Start Date','date',null],['end_date','End Date','date',null],['ad_type','Ad Format','select','ad_formats'],['ad_metrics','Units','select','metrics'],['unit_cost','Unit cost','number',null],['volume','Volume','number',null],['avg_ctr','Average CTR','number',null],['status','Status','select','statuses'],
-                ] as [string,string,string,string|null][]).map(([key,label,type,optionKey]) => <label key={key}><span>{label}{['description','ethinicity','start_date','end_date','ad_type','ad_metrics','unit_cost','volume','avg_ctr','status'].includes(key) && <i> *</i>}</span>{type === 'select' ? <select required={['ethinicity','ad_type','ad_metrics','status'].includes(key)} value={String(lineItem[key] ?? '')} onChange={(event) => setInsertionOrderDrafts((orders) => orders.map((item,oi) => oi === orderIndex ? { ...item, line_items:item.line_items.map((line,li) => li === lineIndex ? { ...line, [key]:event.target.value } : line) } : item))}><option value="">---------</option>{(choices[optionKey ?? ''] ?? []).map((choice) => <option key={choice.id ?? choice.value} value={choice.id ?? choice.value}>{choice.label}</option>)}</select> : <input type={type} required={['description','start_date','end_date','unit_cost','volume','avg_ctr'].includes(key)} value={String(lineItem[key] ?? '')} onChange={(event) => setInsertionOrderDrafts((orders) => orders.map((item,oi) => oi === orderIndex ? { ...item, line_items:item.line_items.map((line,li) => li === lineIndex ? { ...line, [key]:event.target.value } : line) } : item))} />}</label>)}
-                <div className="subcampaign-readonly"><span>Net cost:</span><b>-</b></div><div className="subcampaign-readonly"><span>Total impression:</span><b>-</b></div><div className="subcampaign-readonly"><span>Total clicks:</span><b>-</b></div>
-              </div></article>)}<button type="button" className="campaign-add-inline" onClick={() => setInsertionOrderDrafts((items) => items.map((item,index) => index === orderIndex ? { ...item, line_items:[...item.line_items,newNestedLineItem()] } : item))}>Add another Line Item</button></section>
             </div>)}
             <button type="button" className="campaign-add-inline" onClick={() => setInsertionOrderDrafts((items) => [...items,newInsertionOrderDraft()])}>Add another Insertion Order</button>
           </fieldset>
@@ -250,7 +301,7 @@ export function InsertionOrderPage({ activeTab = 'Campaign', initialAddCampaign 
         <div className="campaign-create-main">
           <fieldset className="campaign-create-card campaign-details-card"><legend>Campaign Details</legend>
             <div className="campaign-create-grid">
-              <div className="campaign-readonly"><span>Campaign ID:</span><b>-</b></div>
+              <div className="campaign-readonly"><span>Campaign ID:</span><b>{String(editor.values.campaign_id ?? (editor.id ? `CA${String(editor.id).padStart(5, '0')}` : '-'))}</b></div>
               {editorFields.campaigns.map((field) => <label className={`campaign-field campaign-field-${field.name}${field.type === 'checkbox' ? ' campaign-check' : ''}`} key={field.name}>
                 <span>{field.label}:{field.required && <i> *</i>}</span>
                 {field.type === 'select' ? <div className="campaign-select-with-add"><select required={field.required} value={String(editor.values[field.name] ?? '')} onChange={(event) => setEditor({ ...editor, values: { ...editor.values, [field.name]: event.target.value } })}><option value="">---------</option>{(choices[field.optionKey ?? ''] ?? []).map((choice) => <option key={choice.id ?? choice.value} value={choice.id ?? choice.value}>{choice.label}</option>)}</select>{field.name === 'company' && <a href="/companies" target="_blank" rel="noreferrer" aria-label="Open company details in a new tab" title="Open company details">+</a>}</div>
@@ -264,7 +315,7 @@ export function InsertionOrderPage({ activeTab = 'Campaign', initialAddCampaign 
             {subCampaignDrafts.map((draft, index) => <div className="subcampaign-inline" key={index}>
               <h3>Sub Campaign:</h3>
               <div className="subcampaign-fields">
-                <div className="subcampaign-readonly"><span>Insertion Order:</span><b>-</b></div>
+                <div className="subcampaign-readonly"><span>Insertion Order:</span>{draft.id ? <button type="button" className="insertion-add-button" onClick={() => navigate(`/campaigns/sub-campaigns/${draft.id}/edit`)}>Add/Edit Insertion Order</button> : <b>-</b>}</div>
                 <div className="subcampaign-readonly"><span>Sub Campaign ID:</span><b>{String(draft.id || '-')}</b></div>
                 <label><span>Reporting ID:</span><input value={String(draft.report_id ?? '')} onChange={(event) => setSubCampaignDrafts((items) => items.map((item, i) => i === index ? { ...item, report_id: event.target.value } : item))} /></label>
                 <label><span>Sub Campaign Name:<i> *</i></span><input required value={String(draft.name ?? '')} onChange={(event) => setSubCampaignDrafts((items) => items.map((item, i) => i === index ? { ...item, name: event.target.value } : item))} /></label>

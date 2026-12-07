@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { apiRequest } from '../categories/categoriesApi'
 import './companyDetails.css'
 
@@ -41,17 +42,17 @@ function display(value: unknown): ReactNode {
 }
 
 export function CompanyDetailsPage() {
+  const navigate = useNavigate()
   const [options, setOptions] = useState<Options | null>(null)
   const [rows, setRows] = useState<Company[]>([])
   const [searchDraft, setSearchDraft] = useState('')
   const [search, setSearch] = useState('')
   const [filters, setFilters] = useState<Record<string, string>>({})
   const [page, setPage] = useState(1)
-  const [pageSize, setPageSize] = useState(40)
+  const pageSize = 20
   const [showAll, setShowAll] = useState(false)
   const [companyCount, setCompanyCount] = useState(0)
   const [editing, setEditing] = useState<Record<string, unknown> | null>(null)
-  const [history, setHistory] = useState<{ company: Company; entries: HistoryEntry[]; creditFilter: string; dateAfter: string; dateBefore: string } | null>(null)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
 
@@ -85,17 +86,6 @@ export function CompanyDetailsPage() {
     catch (e) { setError(e instanceof Error ? e.message : 'Could not load this company.') }
   }
 
-  async function openHistory(row: Company, creditFilter = '', dateAfter = '', dateBefore = '') {
-    try {
-      const params = new URLSearchParams()
-      if (creditFilter) params.set('is_credit', creditFilter)
-      if (dateAfter) params.set('created_on_after', dateAfter)
-      if (dateBefore) params.set('created_on_before', dateBefore)
-      const entries = await apiRequest<HistoryEntry[]>(`/api/company-details/companies/${row.id}/wallet-history/?${params.toString()}`)
-      setHistory({ company: row, entries, creditFilter, dateAfter, dateBefore })
-    } catch (e) { setError(e instanceof Error ? e.message : 'Could not load wallet history.') }
-  }
-
   async function saveCompany(payload: Record<string, unknown>, files: Map<string, File>, action: SaveAction) {
     const id = payload.id
     const form = new FormData()
@@ -127,6 +117,14 @@ export function CompanyDetailsPage() {
     { title: 'By country', key: 'country', choices: [{ value: 'all', label: 'All' }, ...options.countries.map((row) => ({ value: String(row.id), label: row.label }))] },
     { title: 'By client type', key: 'client_type', choices: [{ value: 'all', label: 'All' }, ...options.client_types.map((row) => ({ value: String(row.id), label: row.label }))] },
   ] : []
+  const pageCount = Math.max(1, Math.ceil(companyCount / pageSize))
+  const pageNumbers: (number | 'ellipsis-start' | 'ellipsis-end')[] = pageCount <= 7
+    ? Array.from({ length: pageCount }, (_, index) => index + 1)
+    : page <= 4
+      ? [1, 2, 3, 4, 5, 'ellipsis-end', pageCount]
+      : page >= pageCount - 3
+        ? [1, 'ellipsis-start', pageCount - 4, pageCount - 3, pageCount - 2, pageCount - 1, pageCount]
+        : [1, 'ellipsis-start', page - 1, page, page + 1, 'ellipsis-end', pageCount]
 
   return <section className="company-page">
     <div className="company-subnav"><span className="active">Company Details</span></div>
@@ -136,19 +134,19 @@ export function CompanyDetailsPage() {
       <CompanyEditor key={String(editing.id ?? 'new')} initial={editing} options={options} onSave={saveCompany} />
     </> : <>
       <div className="company-search-row"><form onSubmit={(event) => { event.preventDefault(); setPage(1); setSearch(searchDraft.trim()) }}><input aria-label="Search company name" value={searchDraft} onChange={(event) => setSearchDraft(event.target.value)} /><button type="submit">Search</button></form><button type="button" className="company-add-button" onClick={() => void openCompany()} disabled={!options}>＋ Add Company Details</button></div>
-      <div className="company-table-frame"><div className="company-table-scroll">{loading ? <div className="company-loading">Loading company details…</div> : <table className="company-table"><thead><tr>
-        {['Client Id', 'Name', 'Phone Number', 'Payment Type', 'Payment Term', 'Country', 'Billing Currency', 'Client Type', 'Is Active', 'Wallet Available Amount', 'Total Credited Amount', 'Total Debited Amount', 'Wallet Transactions'].map((header) => <th key={header}>{header}</th>)}
-      </tr></thead><tbody>{rows.map((row) => <tr key={row.id}>
-        <td><button className="company-link strong" type="button" onClick={() => void openCompany(row)}>{row.client_id}</button></td>
-        <td><button className="company-link" type="button" onClick={() => void openCompany(row)}>{row.name}</button></td>
-        <td>{display(row.phone_number)}</td><td>{display(row.payment_type)}</td><td>{display(row.payment_term_name)}</td><td>{display(row.country_name)}</td>
-        <td>{display(row.billing_currency_symbol)}</td><td>{display(row.client_type_name)}</td><td>{display(row.is_active)}</td><td>{display(row.wallet_amount)}</td>
-        <td>{display(row.credited_amount)}</td><td>{display(row.debited_amount)}</td><td><button type="button" className="company-history-button" onClick={() => void openHistory(row)}>History</button></td>
-      </tr>)}{!rows.length && <tr><td colSpan={13} className="company-empty">No company details found.</td></tr>}</tbody></table>}</div></div>
-      <div className="company-pagination"><div className="company-page-links"><button type="button" disabled={showAll || page <= 1} onClick={() => setPage((value) => Math.max(1, value - 1))}>‹</button><span>{showAll ? 'All companies' : `Page ${page} of ${Math.max(1, Math.ceil(companyCount / pageSize))}`}</span><button type="button" disabled={showAll || page >= Math.ceil(companyCount / pageSize)} onClick={() => setPage((value) => value + 1)}>›</button></div><label><select value={showAll ? 'all' : pageSize} onChange={(event) => { setPage(1); setShowAll(event.target.value === 'all'); if (event.target.value !== 'all') setPageSize(Number(event.target.value)) }}><option value={10}>10</option><option value={25}>25</option><option value={40}>40</option><option value={100}>100</option><option value="all">All</option></select> Company Details</label><span>{companyCount} total</span></div>
-      <aside className="company-filters">{filterGroups.map((group) => <section className="company-filter-card" key={group.key}><h2>{group.title}</h2><div>{group.choices.map((choice) => <button type="button" key={choice.value} className={(filters[group.key] || 'all') === choice.value ? 'selected' : ''} onClick={() => setFilter(group.key, choice.value === 'all' ? '' : choice.value)}>{choice.label}</button>)}</div></section>)}</aside>
+      <div className="company-list-layout"><div className="company-list-main">
+        <div className="company-table-frame"><div className="company-table-scroll">{loading ? <div className="company-loading">Loading company details?</div> : <table className="company-table"><thead><tr>
+          {['Client Id', 'Name', 'Phone Number', 'Payment Type', 'Payment Term', 'Country', 'Billing Currency', 'Client Type', 'Is Active', 'Wallet Available Amount', 'Total Credited Amount', 'Total Debited Amount', 'Wallet Transactions'].map((header) => <th key={header}>{header}</th>)}
+        </tr></thead><tbody>{rows.map((row) => <tr key={row.id}>
+          <td><button className="company-link strong" type="button" onClick={() => void openCompany(row)}>{row.client_id}</button></td>
+          <td><button className="company-link" type="button" onClick={() => void openCompany(row)}>{row.name}</button></td>
+          <td>{display(row.phone_number)}</td><td>{display(row.payment_type)}</td><td>{display(row.payment_term_name)}</td><td>{display(row.country_name)}</td>
+          <td>{display(row.billing_currency_symbol)}</td><td>{display(row.client_type_name)}</td><td>{display(row.is_active)}</td><td>{display(row.wallet_amount)}</td>
+          <td>{display(row.credited_amount)}</td><td>{display(row.debited_amount)}</td><td><button type="button" className="company-history-button" onClick={() => navigate(`/companies/wallet-history?company=${row.id}`)}>History</button></td>
+        </tr>)}{!rows.length && <tr><td colSpan={13} className="company-empty">No company details found.</td></tr>}</tbody></table>}</div></div>
+        <div className="company-pagination"><div className="company-page-links">{pageNumbers.map((item) => typeof item === 'number' ? <button type="button" key={item} className={!showAll && page === item ? 'active' : ''} disabled={showAll} onClick={() => setPage(item)}>{item}</button> : <span key={item}>…</span>)}</div><span>{companyCount} Company Details</span><button className="company-show-all" type="button" onClick={() => { setShowAll((current) => !current); setPage(1) }}>{showAll ? 'Show pages' : 'Show all'}</button></div>
+      </div><aside className="company-filters">{filterGroups.map((group) => <section className="company-filter-card" key={group.key}><h2>{group.title}</h2><div>{group.choices.map((choice) => <button type="button" key={choice.value} className={(filters[group.key] || 'all') === choice.value ? 'selected' : ''} onClick={() => setFilter(group.key, choice.value === 'all' ? '' : choice.value)}>{choice.label}</button>)}</div></section>)}</aside></div>
     </>}
-    {history && <WalletHistoryModal data={history} onClose={() => setHistory(null)} onFilter={(creditFilter, dateAfter, dateBefore) => void openHistory(history.company, creditFilter, dateAfter, dateBefore)} />}
   </section>
 }
 
@@ -211,6 +209,36 @@ function inlineText(value: string, label: string, onChange: (value: string) => v
 }
 function checkInline(value: boolean, label: string, onChange: (value: boolean) => void) { return <label className="company-check" key={label}><input type="checkbox" checked={value} onChange={(event) => onChange(event.target.checked)} /><span>{label}</span></label> }
 
-function WalletHistoryModal({ data, onClose, onFilter }: { data: { company: Company; entries: HistoryEntry[]; creditFilter: string; dateAfter: string; dateBefore: string }; onClose: () => void; onFilter: (creditFilter: string, dateAfter: string, dateBefore: string) => void }) {
-  return <div className="company-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}><section className="company-history-modal" role="dialog" aria-modal="true" aria-labelledby="wallet-history-title"><header><h2 id="wallet-history-title">Wallet Transactions — {data.company.client_id}</h2><button type="button" aria-label="Close" onClick={onClose}>×</button></header><div className="company-history-toolbar"><div><button className={!data.creditFilter ? 'selected' : ''} type="button" onClick={() => onFilter('', data.dateAfter, data.dateBefore)}>All</button><button className={data.creditFilter === 'true' ? 'selected' : ''} type="button" onClick={() => onFilter('true', data.dateAfter, data.dateBefore)}>Credits</button><button className={data.creditFilter === 'false' ? 'selected' : ''} type="button" onClick={() => onFilter('false', data.dateAfter, data.dateBefore)}>Debits</button></div><label>From <input type="date" value={data.dateAfter} onChange={(event) => onFilter(data.creditFilter, event.target.value, data.dateBefore)} /></label><label>To <input type="date" value={data.dateBefore} onChange={(event) => onFilter(data.creditFilter, data.dateAfter, event.target.value)} /></label></div><div className="company-table-scroll"><table className="company-table"><thead><tr><th>Date</th><th>Description</th><th>Amount</th><th>Credit / Debit</th></tr></thead><tbody>{data.entries.map((entry) => <tr key={entry.id}><td>{entry.created_on}</td><td>{entry.description}</td><td>{entry.amount}</td><td>{entry.is_credit ? 'Credit' : 'Debit'}</td></tr>)}{!data.entries.length && <tr><td colSpan={4} className="company-empty">No wallet transactions.</td></tr>}</tbody></table></div><footer><button className="company-secondary-button" type="button" onClick={onClose}>Close</button></footer></section></div>
+export function CompanyWalletHistoryPage() {
+  const [params, setParams] = useSearchParams()
+  const companyId = params.get('company') ?? ''
+  const creditFilter = params.get('is_credit') ?? ''
+  const [entries, setEntries] = useState<HistoryEntry[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const loadHistory = useCallback(async () => {
+    if (!companyId) { setEntries([]); setError('Company was not specified.'); setLoading(false); return }
+    setLoading(true); setError('')
+    try {
+      const query = creditFilter ? `?is_credit=${creditFilter}` : ''
+      setEntries(await apiRequest<HistoryEntry[]>(`/api/company-details/companies/${companyId}/wallet-history/${query}`))
+    } catch (e) { setError(e instanceof Error ? e.message : 'Could not load wallet history.') }
+    finally { setLoading(false) }
+  }, [companyId, creditFilter])
+  useEffect(() => { void loadHistory() }, [loadHistory])
+  const chooseCredit = (value: string) => {
+    const next = new URLSearchParams(params)
+    if (value) next.set('is_credit', value)
+    else next.delete('is_credit')
+    setParams(next)
+  }
+  return <section className="wallet-history-page">
+    <main className="wallet-history-main">
+      {error ? <div className="company-error" role="alert">{error}</div> : <>
+        <div className="wallet-history-count">{loading ? 'Loading?' : `${entries.length} Wallet History`}</div>
+        {!loading && entries.length > 0 && <div className="company-table-frame"><div className="company-table-scroll"><table className="company-table wallet-history-table"><thead><tr><th>Date</th><th>Description</th><th>Amount</th><th>Is credit</th></tr></thead><tbody>{entries.map((entry) => <tr key={entry.id}><td>{entry.created_on}</td><td>{entry.description}</td><td>{entry.amount}</td><td>{entry.is_credit ? 'Yes' : 'No'}</td></tr>)}</tbody></table></div></div>}
+      </>}
+    </main>
+    <aside className="company-filters wallet-history-filters"><section className="company-filter-card"><h2>By is credit</h2><div>{[['','All'],['true','Yes'],['false','No']].map(([value,label]) => <button type="button" key={label} className={creditFilter === value ? 'selected' : ''} onClick={() => chooseCredit(value)}>{label}</button>)}</div></section></aside>
+  </section>
 }
