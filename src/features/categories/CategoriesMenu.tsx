@@ -10,21 +10,13 @@ export const categoryMenuItems = [
   { slug: 'metrics', label: 'Metrics' },
   { slug: 'media-type-super-categories', label: 'Media Type Super Categories' },
   { slug: 'media-type-categories', label: 'Media Type Categories' },
-  { slug: 'media-type-sub-categories', label: 'Media Type Sub Categories' },
   { slug: 'modes-of-payment', label: 'Mode of Payment' },
   { slug: 'payment-terms', label: 'Payment Terms' },
-  { slug: 'teams', label: 'Teams' },
-  { slug: 'roles', label: 'Roles' },
+  { slug: 'teams', label: 'Roles' },
   { slug: 'performance-categories', label: 'Performance categories' },
-  { slug: 'performance-sub-categories', label: 'Performance sub-categories' },
   { slug: 'currencies', label: 'Currency' },
   { slug: 'aed-exchange-rate-months', label: 'AED Exchange Rates' },
-  { slug: 'aed-exchange-rates', label: 'AED Exchange Rate Entries' },
   { slug: 'inr-exchange-rates', label: 'INR Exchange Rates' },
-  { slug: 'client-types', label: 'Client Types' },
-  { slug: 'client-categories', label: 'Client Categories' },
-  { slug: 'client-tiers', label: 'Client Tiers' },
-  { slug: 'ethnicities', label: 'Ethnicities' },
 ]
 
 type Props = { active: string | null; onSelect: (slug: string) => void }

@@ -22,6 +22,14 @@ async function parseResponse(response: Response) {
   }
   if (!response.ok) {
     const body = result as { detail?: string; [key: string]: unknown }
+    if (body.errors && typeof body.errors === 'object') {
+      const errors = body.errors as Record<string, unknown>
+      const message = Object.entries(errors).map(([field, value]) => {
+        const detail = Array.isArray(value) ? value.join(', ') : String(value)
+        return `${field}: ${detail}`
+      }).join(' · ')
+      throw Object.assign(new Error(message || `Request failed (HTTP ${response.status})`), { fields: errors })
+    }
     const message = body.detail || Object.entries(body).map(([field, value]) => {
       const detail = Array.isArray(value) ? value.join(', ') : typeof value === 'string' ? value : JSON.stringify(value)
       return `${field}: ${detail}`
@@ -36,9 +44,9 @@ export async function apiRequest<T>(path: string, options: ApiOptions = {}): Pro
   const headers = new Headers(inputHeaders)
   headers.set('Accept', 'application/json')
   let requestBody: BodyInit | undefined
-  const isMultipart = body instanceof FormData
+  const isMultipart = body instanceof FormData 
   if (body !== undefined) {
-    if (isMultipart) requestBody = body
+    if (isMultipart) requestBody = body 
     else {
       headers.set('Content-Type', 'application/json')
       requestBody = JSON.stringify(body)
@@ -59,6 +67,7 @@ export async function apiRequest<T>(path: string, options: ApiOptions = {}): Pro
   })
   return (await parseResponse(response)) as T
 }
+
 
 export async function apiBlob(path: string, options: ApiOptions = {}): Promise<Blob> {
   const { body, headers: inputHeaders, ...init } = options

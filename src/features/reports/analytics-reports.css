@@ -1,0 +1,62 @@
+.dashboard-content.analytics-module-content{margin:0 auto 48px}
+.analytics-subnavigation a{font-size:10.5px}
+.analytics-report-page{padding:28px 2.2% 40px;color:#001737;font:11px Arial,Helvetica,sans-serif}
+.analytics-breadcrumb{display:flex;align-items:center;gap:8px;margin:0 0 24px;color:#65748a;font-size:12px}
+.analytics-breadcrumb a{color:#001737;text-decoration:none}
+.analytics-filters{display:flex;align-items:flex-end;gap:10px;margin:0 0 24px;flex-wrap:wrap}
+.analytics-filters label{display:grid;gap:8px;min-width:180px;color:#52647a;font-size:11px}
+.analytics-filters select,.analytics-filters input{box-sizing:border-box;width:100%;height:30px;padding:5px 9px;border:1px solid #aaa;border-radius:5px;background:#fff;color:#52647a;font:11px Arial,Helvetica,sans-serif}
+.analytics-spend .analytics-filters label{width:min(31%,360px)}
+.analytics-monthly-spend .analytics-filters label,.analytics-financial-spend .analytics-filters label,.analytics-campaign-forecasting .analytics-filters label{width:min(31%,360px)}
+.analytics-range-picker{position:relative;width:min(100%,360px)}
+.analytics-range-picker>input{cursor:pointer}
+.analytics-range-popover{position:absolute;top:calc(100% + 6px);left:0;z-index:5;width:min(520px,calc(100vw - 48px));padding:12px;background:#fff;border:1px solid #d8dee9;border-radius:5px;box-shadow:0 4px 12px #09234a20}
+.analytics-range-popover .analytics-calendar-pair{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.analytics-calendar-month{min-width:0}
+.analytics-calendar-month>header{height:27px;display:flex;align-items:center;justify-content:center;gap:6px}
+.analytics-calendar-month>header strong{min-width:70px;padding:3px 6px;border:1px solid #d8dee9;border-radius:4px;color:#111;font-size:11px;text-align:center}
+.analytics-calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));align-items:center;text-align:center}
+.analytics-calendar-grid b{padding:5px 0;color:#111;font-size:10px}
+.analytics-calendar-grid button{height:26px;margin:1px;border:0;border-radius:4px;background:transparent;color:#001737;font:11px Arial,Helvetica,sans-serif;cursor:pointer}
+.analytics-calendar-grid button.outside-month{color:#8994a3}
+.analytics-calendar-grid button:disabled{color:#aeb4bd;text-decoration:line-through;cursor:default}
+.analytics-calendar-grid button.in-range{background:#e8f2fc}
+.analytics-calendar-grid button.selected-day{background:#3985c7;color:#fff}
+.analytics-calendar-prev{position:absolute;top:0;left:0;width:26px;height:27px;border:0;background:transparent;color:#001737;font:20px Arial,sans-serif;cursor:pointer}
+.analytics-range-popover footer{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-top:10px;padding-top:9px;border-top:1px solid #eee}
+.analytics-range-popover footer span{margin-right:auto;color:#52647a;font-size:11px}
+.analytics-range-popover button{padding:6px 10px;border:1px solid #d8dee9;border-radius:4px;background:#fff;color:#001737;font:11px Arial,sans-serif;cursor:pointer}
+.analytics-range-popover button:last-child{border-color:#087df5;background:#087df5;color:white}
+.analytics-range-popover button:disabled{opacity:.5;cursor:default}
+.analytics-download{min-height:30px;margin:0 0 16px;padding:6px 10px;border:0;border-radius:6px;background:#087df5;color:white;font:11px Arial,Helvetica,sans-serif;cursor:pointer}
+.analytics-download:disabled{opacity:.6;cursor:wait}
+.analytics-table-scroll{width:100%;min-height:110px;overflow:auto;border:1px solid #d8dee9;background:white}
+.analytics-table-scroll table{width:100%;min-width:max-content;border-collapse:collapse;table-layout:fixed;font:11px Arial,Helvetica,sans-serif;color:#001737}
+.analytics-spend .analytics-table-scroll table{min-width:100%}
+.analytics-monthly-spend .analytics-table-scroll table{width:1536px;min-width:100%;table-layout:fixed}
+.analytics-monthly-spend .analytics-table-scroll th:nth-child(2),.analytics-monthly-spend .analytics-table-scroll td:nth-child(2){width:360px;min-width:360px;white-space:normal;overflow-wrap:anywhere}
+.analytics-monthly-spend .analytics-table-scroll th:nth-child(1),.analytics-monthly-spend .analytics-table-scroll td:nth-child(1){width:54px;min-width:54px}
+.analytics-monthly-spend .analytics-table-scroll th:nth-child(3),.analytics-monthly-spend .analytics-table-scroll td:nth-child(3){width:78px;min-width:78px}
+.analytics-monthly-spend .analytics-table-scroll th:nth-child(n+4),.analytics-monthly-spend .analytics-table-scroll td:nth-child(n+4){width:116px;min-width:116px}
+.analytics-monthly-spend .analytics-table-scroll th{background:#f1f1f1}
+.analytics-monthly-spend .analytics-table-scroll td{text-align:center}
+.analytics-table-scroll th,.analytics-table-scroll td{padding:8px 8px;border-right:1px solid #d8dee9;border-bottom:1px solid #d8dee9;vertical-align:middle;line-height:1.45}
+.analytics-table-scroll th{position:sticky;top:0;z-index:2;background:#fff;color:#111;font-weight:700;text-align:center;white-space:normal}
+.analytics-table-scroll thead tr:nth-child(2) th{top:36px}
+.analytics-table-scroll td{text-align:left;white-space:nowrap;font-weight:400}
+.analytics-spend .analytics-table-scroll tbody td:first-child{font-weight:700}
+.analytics-table-scroll tbody tr:nth-child(odd){background:#f1f1f1}
+.analytics-table-scroll tbody tr:hover{background:#f8fbff}
+.analytics-table-scroll th:last-child,.analytics-table-scroll td:last-child{border-right:0}
+.analytics-table-scroll .analytics-state{text-align:center;padding:30px;color:#65748a}
+.analytics-table-scroll .analytics-total-row{background:#f1f1f1;font-weight:700}
+.analytics-table-scroll .analytics-total-row td{font-weight:700}
+.analytics-financial-spend .analytics-table-scroll table{width:max-content;min-width:100%;table-layout:fixed}
+.analytics-financial-spend .analytics-table-scroll th,.analytics-financial-spend .analytics-table-scroll td{white-space:nowrap}
+.analytics-financial-spend .analytics-table-scroll th:nth-child(3),.analytics-financial-spend .analytics-table-scroll td:nth-child(3),.analytics-financial-spend .analytics-table-scroll th:nth-child(4),.analytics-financial-spend .analytics-table-scroll td:nth-child(4),.analytics-financial-spend .analytics-table-scroll th:nth-last-child(2),.analytics-financial-spend .analytics-table-scroll td:nth-last-child(2){white-space:normal;overflow-wrap:anywhere}
+.analytics-financial-spend .analytics-table-scroll .analytics-total-row td[colspan="5"]{text-align:center}
+.analytics-company-forecasting .analytics-table-scroll table,.analytics-campaign-forecasting .analytics-table-scroll table{width:max-content;min-width:100%;table-layout:fixed}
+.analytics-company-forecasting .analytics-table-scroll th:nth-child(3),.analytics-company-forecasting .analytics-table-scroll td:nth-child(3),.analytics-campaign-forecasting .analytics-table-scroll th:nth-child(3),.analytics-campaign-forecasting .analytics-table-scroll td:nth-child(3){white-space:normal;overflow-wrap:anywhere}
+.analytics-company-forecasting .analytics-table-scroll td:nth-child(n+4),.analytics-campaign-forecasting .analytics-table-scroll td:nth-child(n+4){text-align:right}
+.analytics-error{margin:12px 0;color:#a12622;font-size:11px}
+@media(max-width:760px){.analytics-report-page{padding:22px 18px 32px}.analytics-filters{display:grid;grid-template-columns:1fr}.analytics-filters label,.analytics-spend .analytics-filters label,.analytics-monthly-spend .analytics-filters label,.analytics-financial-spend .analytics-filters label,.analytics-campaign-forecasting .analytics-filters label{width:100%;min-width:0}.analytics-range-popover{max-width:calc(100vw - 64px);box-sizing:border-box}.analytics-calendar-pair{gap:4px!important}.analytics-calendar-grid button{height:23px;padding:0;font-size:10px}}

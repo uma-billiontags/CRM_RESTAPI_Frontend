@@ -1,0 +1,61 @@
+.ticket-subnavigation{min-height:47px}
+.tickets-page{padding:0 36px 40px;color:#001737;font:14px Arial,Helvetica,sans-serif}
+.tickets-list-toolbar{display:flex;justify-content:space-between;align-items:center;gap:16px;margin:0 0 28px}
+.tickets-list-toolbar form{display:flex;gap:5px}
+.tickets-list-toolbar input{width:min(34vw,430px);height:45px;padding:8px 12px;border:1px solid #2783f3;border-radius:6px;background:#fff;color:#001737;font:14px Arial,sans-serif}
+.tickets-list-toolbar form button,.tickets-add-button{height:45px;padding:0 16px;border:0;border-radius:6px;background:#4398df;color:#fff;font:600 14px Arial,sans-serif;cursor:pointer}
+.tickets-add-button{background:#2783f3}
+.tickets-table-wrap{max-width:100%;overflow:auto;border:1px solid #d9e0e8;border-radius:4px;background:#fff;box-shadow:0 2px 5px #09234a12}
+.tickets-table-wrap table{width:100%;border-collapse:collapse;font-size:14px}
+.tickets-table-wrap th,.tickets-table-wrap td{padding:14px 16px;border-bottom:1px solid #e8edf4;text-align:left;vertical-align:middle}
+.tickets-table-wrap th{color:#71839a;font-weight:400;white-space:nowrap}
+.tickets-table-wrap tbody tr:last-child td{border-bottom:0}
+.tickets-empty{text-align:center!important;color:#718096;padding:26px!important}
+.tickets-count{margin:20px 0;color:#173652}
+.tickets-error{color:#a12622;white-space:pre-wrap}
+.tickets-breadcrumb{display:flex;align-items:center;gap:9px;margin:0 0 28px;color:#60738b;font-size:16px}
+.tickets-breadcrumb a{color:#001737;text-decoration:none}
+.tickets-edit-layout{display:grid;grid-template-columns:minmax(0,1fr) 352px;gap:32px;align-items:start}
+.tickets-edit-card{padding:22px 20px;border:1px solid #edf0f5;border-radius:12px;background:#fff;box-shadow:0 2px 6px #09234a12}
+.tickets-edit-card>label{display:grid;grid-template-columns:220px minmax(200px, min(58vw,830px));align-items:center;gap:16px;margin-bottom:18px;color:#173652}
+.tickets-edit-card label b{color:#d22;font-weight:400}
+.tickets-edit-card input,.tickets-edit-card select{height:45px;min-width:0;padding:8px 12px;border:1px solid #c5d1e1;border-radius:5px;background:#fff;color:#52647a;font:14px Arial,sans-serif}
+.tickets-edit-card select{grid-column:2}
+.tickets-save-panel{display:flex;flex-direction:column;gap:8px;padding:16px;border:1px solid #edf0f5;border-radius:12px;background:#fff;box-shadow:0 2px 6px #09234a12}
+.tickets-save-panel button,.tickets-mobile-save button{min-height:48px;border:1px solid #ccc;border-radius:6px;background:#fff;color:#26384d;font:600 16px Arial,sans-serif;cursor:pointer}
+.tickets-save-panel button.primary,.tickets-mobile-save button{border-color:#4398df;background:#4398df;color:#fff}
+.tickets-save-panel button:disabled{opacity:.6;cursor:wait}
+.tickets-mobile-save{display:none}
+.tickets-page .campaign-request-form-section{width:min(100%,1180px);margin:0}
+.tickets-page .campaign-request-title{text-align:left}
+.tickets-page .campaign-request-title h1{font-size:20px}
+@media(max-width:850px){.tickets-edit-layout{grid-template-columns:1fr}.tickets-save-panel{flex-direction:row;flex-wrap:wrap}.tickets-save-panel button{flex:1 1 200px}.tickets-page{padding:0 18px 32px}}
+@media(max-width:600px){.tickets-list-toolbar{align-items:stretch;flex-direction:column}.tickets-list-toolbar input{width:100%}.tickets-list-toolbar form{width:100%}.tickets-list-toolbar form input{flex:1}.tickets-edit-card>label{grid-template-columns:1fr;gap:8px}.tickets-edit-card select{grid-column:1}.tickets-save-panel{display:none}.tickets-mobile-save{display:block}.tickets-mobile-save button{width:100%}.tickets-breadcrumb{font-size:14px}}
+
+/* Keep ticket screens on the compact typography and control scale of the reference admin. */
+.main-navigation a{font-size:12px}
+.ticket-subnavigation a{font-size:11px}
+.tickets-page{padding-right:27px;padding-left:27px;font-size:11px}
+.tickets-list-toolbar{margin-bottom:22px}
+.tickets-list-toolbar input{width:min(24vw,320px);height:34px;font-size:11px}
+.tickets-list-toolbar form button,.tickets-add-button{height:30px;padding:0 12px;font-size:11px}
+.tickets-table-wrap table{font-size:11px}
+.tickets-table-wrap th,.tickets-table-wrap td{padding:10px 12px}
+.tickets-empty{padding:20px!important}
+.tickets-count{font-size:12px}
+.tickets-breadcrumb{font-size:12px}
+.tickets-edit-card{padding:18px 16px}
+.tickets-edit-card>label{grid-template-columns:220px minmax(200px,min(58vw,830px));gap:14px;margin-bottom:14px;font-size:12px}
+.tickets-edit-card input,.tickets-edit-card select{height:34px;font-size:12px}
+.tickets-save-panel button,.tickets-mobile-save button{min-height:40px;font-size:13px}
+.tickets-page .campaign-request-title h1{font-size:16px}
+.tickets-page .campaign-request-title p,.tickets-page .campaign-request-fields label,.tickets-page .campaign-body-label,.tickets-page .campaign-file-label{font-size:12px}
+.tickets-page .campaign-request-form{padding:18px}
+.tickets-page .campaign-request-fields input{min-height:34px;font-size:12px}
+.tickets-page .campaign-rich-editor{min-height:260px;font-size:12px}
+.tickets-page .campaign-editor-toolbar button{font-size:12px}
+.tickets-page{padding-right:24px;padding-left:24px}
+.tickets-edit-layout{grid-template-columns:minmax(0,1fr) 260px;gap:25px}
+.tickets-edit-card>label{grid-template-columns:174px minmax(200px,min(58vw,710px))}
+@media(max-width:600px){.tickets-page{padding-right:18px;padding-left:18px}.tickets-list-toolbar input{width:auto}}
+@media(max-width:850px){.tickets-edit-layout{grid-template-columns:1fr;gap:20px}}

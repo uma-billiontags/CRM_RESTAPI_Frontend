@@ -6,6 +6,7 @@ import { LoginPage } from './features/login/LoginPage'
 import { HomePage } from './features/dashboard/HomePage'
 import { CompanyDetailsPage, CompanyWalletHistoryPage } from './features/companyDetails/CompanyDetailsPage'
 import { ClientRequestsPage } from './features/clientRequests/ClientRequestsPage'
+import { TicketsPage } from './features/clientRequests/TicketsPage'
 import { CategoriesPage } from './features/categories/CategoriesPage'
 import { InsertionOrderPage } from './features/insertionOrder/InsertionOrderPage'
 import { InsertionOrderDetailPage } from './features/insertionOrder/InsertionOrderDetailPage'
@@ -15,6 +16,7 @@ import { InvoiceCreatePage } from './features/invoices/InvoiceCreatePage'
 import { ReportsPage } from './features/reports/ReportsPage'
 import { BulkReportUploadPage, DailyLineItemReportsPage, LineItemPerformancePage } from './features/deliveryReports/DeliveryReportsPages'
 import { SubCampaignReportPage } from './features/insertionOrder/SubCampaignReportPage'
+import { PasswordChangePage } from './features/passwordChange/PasswordChangePage'
 import { LineItemReportsPage } from './features/insertionOrder/LineItemReportsPage'
 import { LineItemPerformanceConfigPage, LineItemPerformanceConfigRoute } from './features/insertionOrder/LineItemPerformanceConfigPage'
 
@@ -57,9 +59,9 @@ function LineItemReportsRoute() {
 }
 
 function CategoriesRoute() {
-  const { slug = '' } = useParams()
+  const { slug = '', mode } = useParams()
   const navigate = useNavigate()
-  return <CategoriesPage slug={slug} onNavigate={(nextSlug) => navigate(`/categories/${nextSlug}`)} />
+  return <CategoriesPage key={`${slug}/${mode ?? ''}`} slug={slug} initialAdd={mode === 'add'} onNavigate={(nextSlug) => navigate(`/categories/${nextSlug}`)} />
 }
 
 function App() {
@@ -70,9 +72,11 @@ function App() {
       <Route element={<DashboardLayout />}>
         <Route index element={<HomePage />} />
         <Route path="home" element={<HomePage />} />
+        <Route path="password-change" element={<PasswordChangePage />} />
         <Route path="companies" element={<CompanyDetailsPage />} />
         <Route path="companies/wallet-history" element={<CompanyWalletHistoryPage />} />
         <Route path="client-requests" element={<ClientRequestsPage />} />
+        <Route path="tickets/:view?/:mode?" element={<TicketsPage />} />
         <Route path="campaigns/sub-campaigns/:pk/report" element={<SubCampaignReportPage />} />
         <Route path="campaigns/line-items/:pk/reports" element={<LineItemReportsRoute />} />
         <Route path="campaigns/line-items/add" element={<LineItemPerformanceConfigPage mode="form" />} />
@@ -86,8 +90,9 @@ function App() {
         <Route path="invoices/add" element={<InvoiceCreatePage />} />
         <Route path="invoices/:bucket?" element={<InvoicesPageRoute />} />
         <Route path="reports/:report?" element={<ReportsPage />} />
+        <Route path="analytics/:report?" element={<ReportsPage />} />
         <Route path="invoice-reports/:report" element={<ReportsPage />} />
-        <Route path="categories/:slug" element={<CategoriesRoute />} />
+        <Route path="categories/:slug/:mode?" element={<CategoriesRoute />} />
       </Route>
     </Route>
     <Route path="*" element={<Navigate to="/" replace />} />

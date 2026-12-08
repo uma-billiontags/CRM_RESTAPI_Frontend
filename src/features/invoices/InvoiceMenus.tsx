@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import './invoice-menus.css'
 
-export type InvoiceMenuItem = 'all' | 'not-paid' | 'overdue' | 'partial' | 'partial-overdue' | 'paid' | 'summary' | 'reconciliation' | 'not-generated' | 'over-delivered' | 'under-delivered'
+export type InvoiceMenuItem = 'all' | 'not-paid' | 'overdue' | 'partial' | 'partial-overdue' | 'paid' | 'summary' | 'reconciliation' | 'not-generated' | 'over-delivered' | 'under-delivered' | 'tickets' | 'campaign-request' | 'under-pacing' | 'over-pacing' | 'not-uploaded' | 'spend' | 'monthly-spend' | 'financial-spend' | 'company-forecasting' | 'campaign-forecasting'
 
 type Props = { active?: InvoiceMenuItem; onSelect: (item: InvoiceMenuItem) => void; onPrimaryClick?: () => void }
 const invoiceItems: { label: string; value: InvoiceMenuItem }[] = [
@@ -20,6 +20,22 @@ const reportItems: { label: string; value: InvoiceMenuItem }[] = [
   { label: 'Over Delivered', value: 'over-delivered' },
   { label: 'Under Delivered', value: 'under-delivered' },
 ]
+const ticketItems: { label: string; value: InvoiceMenuItem }[] = [
+  { label: 'Tickets', value: 'tickets' },
+  { label: 'New Campaign Request', value: 'campaign-request' },
+]
+const reportsItems: { label: string; value: InvoiceMenuItem }[] = [
+  { label: 'Under Pacing', value: 'under-pacing' },
+  { label: 'Over Pacing', value: 'over-pacing' },
+  { label: 'Not Uploaded Report', value: 'not-uploaded' },
+]
+const analyticsItems: { label: string; value: InvoiceMenuItem }[] = [
+  { label: 'Spend Summary', value: 'spend' },
+  { label: 'Monthly Spend Summary', value: 'monthly-spend' },
+  { label: 'Financial Spend Summary', value: 'financial-spend' },
+  { label: 'Company wise Forecasting', value: 'company-forecasting' },
+  { label: 'Campaign wise Forecasting', value: 'campaign-forecasting' },
+]
 
 function Dropdown({ title, items, active, onSelect, onPrimaryClick }: Props & { title: string; items: typeof invoiceItems }) {
   const [open, setOpen] = useState(false)
@@ -31,4 +47,7 @@ function Dropdown({ title, items, active, onSelect, onPrimaryClick }: Props & { 
 
 export function InvoicePaymentMenu(props: Props) { return <Dropdown {...props} title="Invoice & Payment" items={invoiceItems} /> }
 export function InvoiceReportsMenu(props: Props) { return <Dropdown {...props} title="Invoice Reports" items={reportItems} /> }
+export function TicketsMenu(props: Props) { return <Dropdown {...props} title="Tickets" items={ticketItems} /> }
+export function ReportsMenu(props: Props) { return <Dropdown {...props} title="Reports" items={reportsItems} /> }
+export function AnalyticsMenu(props: Props) { return <Dropdown {...props} title="Analytics" items={analyticsItems} /> }
 

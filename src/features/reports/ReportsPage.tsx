@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { apiRequest, getApiBaseUrl } from '../categories/categoriesApi'
+import { InvoiceDeliveryReportPage } from './InvoiceDeliveryReportPage'
+import { PacingReportsPage } from './PacingReportsPage'
+import { AnalyticsReportsPage } from './AnalyticsReportsPage'
 import './reports.css'
 
 type Option = { id: string | number; label: string }
@@ -13,6 +16,15 @@ function readPath(row: Row, path: string): unknown { return path.split('.').redu
 function display(value: unknown): string { if (value === null || value === undefined || value === '') return '—'; if (typeof value === 'object') return JSON.stringify(value); if (typeof value === 'number') return value.toLocaleString(undefined, { maximumFractionDigits: 2 }); return String(value) }
 
 export function ReportsPage() {
+  const params = useParams()
+  const report = params.report ?? ''
+  if (['not-generated', 'over-delivered', 'under-delivered'].includes(report)) return <InvoiceDeliveryReportPage report={report} />
+  if (['under-pacing', 'over-pacing', 'not-uploaded'].includes(report)) return <PacingReportsPage report={report as 'under-pacing' | 'over-pacing' | 'not-uploaded'} />
+  if (['spend', 'monthly-spend', 'financial-spend', 'company-forecasting', 'campaign-forecasting'].includes(report)) return <AnalyticsReportsPage report={report} />
+  return <GenericReportsPage />
+}
+
+function GenericReportsPage() {
   const params = useParams(); const navigate = useNavigate()
   const report = invoiceAliases[params.report ?? ''] ?? params.report ?? 'under-pacing'
   const [options, setOptions] = useState<Options>({ reports: [], companies: [], campaigns: [], sub_campaigns: [] })
