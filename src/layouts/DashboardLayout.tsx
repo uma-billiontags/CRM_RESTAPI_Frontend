@@ -33,6 +33,7 @@ export function DashboardLayout() {
   const path = location.pathname
   const campaignPath = path.startsWith('/campaigns')
   const companyPath = path.startsWith('/companies')
+  const invoicePath = path.startsWith('/invoices')
   const invoiceActive = invoiceBucketByPath[path]
   const reportActive = reportByPath[path]
 
@@ -51,7 +52,7 @@ export function DashboardLayout() {
       <NavLink to="/" end>Home</NavLink>
       <NavLink to="/companies">Companies</NavLink>
       <NavLink to="/campaigns">Campaigns</NavLink>
-      <InvoicePaymentMenu active={invoiceActive} onSelect={(item) => navigate(invoicePaths[item])} />
+      <InvoicePaymentMenu active={invoiceActive} onPrimaryClick={() => navigate('/invoices/all')} onSelect={(item) => navigate(invoicePaths[item])} />
       <CategoriesMenu active={path.startsWith('/categories/') ? path.split('/')[2] : null} onSelect={(slug) => navigate(`/categories/${slug}`)} />
       <InvoiceReportsMenu active={reportActive} onSelect={(item) => navigate(invoicePaths[item])} />
       <NavLink to="/">Tickets</NavLink><NavLink to="/reports/under-pacing">Reports</NavLink><NavLink to="/reports/monthly-spend-summary">Analytics</NavLink>
@@ -60,6 +61,6 @@ export function DashboardLayout() {
       {campaignTabs.map(([label, to]) => <NavLink key={to} to={to} end={to === '/campaigns'} className={({ isActive }) => isActive ? 'active' : ''}>{label}</NavLink>)}
     </nav>}
     {logoutError && <p className="dashboard-error" role="alert">{logoutError}</p>}
-    <main className={`dashboard-content${campaignPath || companyPath ? ' module-content' : ''}`}><Outlet /></main>
+    <main className={`dashboard-content${campaignPath || companyPath || invoicePath ? ' module-content' : ''}${invoicePath ? ' invoice-module-content' : ''}`}><Outlet /></main>
   </div>
 }

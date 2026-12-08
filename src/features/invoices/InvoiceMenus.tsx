@@ -3,7 +3,7 @@ import './invoice-menus.css'
 
 export type InvoiceMenuItem = 'all' | 'not-paid' | 'overdue' | 'partial' | 'partial-overdue' | 'paid' | 'summary' | 'reconciliation' | 'not-generated' | 'over-delivered' | 'under-delivered'
 
-type Props = { active?: InvoiceMenuItem; onSelect: (item: InvoiceMenuItem) => void }
+type Props = { active?: InvoiceMenuItem; onSelect: (item: InvoiceMenuItem) => void; onPrimaryClick?: () => void }
 const invoiceItems: { label: string; value: InvoiceMenuItem }[] = [
   { label: 'Invoice', value: 'all' },
   { label: 'Not Paid Invoices', value: 'not-paid' },
@@ -21,10 +21,10 @@ const reportItems: { label: string; value: InvoiceMenuItem }[] = [
   { label: 'Under Delivered', value: 'under-delivered' },
 ]
 
-function Dropdown({ title, items, active, onSelect }: Props & { title: string; items: typeof invoiceItems }) {
+function Dropdown({ title, items, active, onSelect, onPrimaryClick }: Props & { title: string; items: typeof invoiceItems }) {
   const [open, setOpen] = useState(false)
   return <div className={`legacy-dropdown-nav${open ? ' is-open' : ''}`} onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}>
-    <button type="button" aria-haspopup="true" aria-expanded={open} onClick={() => setOpen(value => !value)}>{title}</button>
+    <button type="button" aria-haspopup="true" aria-expanded={open} onClick={() => { onPrimaryClick?.(); setOpen(value => !value) }}>{title}</button>
     {open && <div className="legacy-dropdown-menu" role="menu">{items.map(item => <button role="menuitem" type="button" key={item.label} className={active === item.value ? 'selected' : ''} onClick={() => { onSelect(item.value); setOpen(false) }}>{item.label}</button>)}</div>}
   </div>
 }

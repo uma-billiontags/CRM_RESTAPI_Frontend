@@ -11,6 +11,7 @@ import { InsertionOrderPage } from './features/insertionOrder/InsertionOrderPage
 import { InsertionOrderDetailPage } from './features/insertionOrder/InsertionOrderDetailPage'
 import { ImportLineItemsPage } from './features/insertionOrder/ImportLineItemsPage'
 import { InvoicesPage } from './features/invoices/InvoicesPage'
+import { InvoiceCreatePage } from './features/invoices/InvoiceCreatePage'
 import { ReportsPage } from './features/reports/ReportsPage'
 import { BulkReportUploadPage, DailyLineItemReportsPage, LineItemPerformancePage } from './features/deliveryReports/DeliveryReportsPages'
 import { SubCampaignReportPage } from './features/insertionOrder/SubCampaignReportPage'
@@ -82,6 +83,7 @@ function App() {
         <Route path="campaigns/insertion-orders/:pk/import-line-items" element={<ImportLineItemsRoute />} />
         <Route path="campaigns/sub-campaigns/add" element={<InsertionOrderPage key="sub-campaign-add" activeTab="Sub Campaigns" initialAddSubCampaign />} />
         <Route path="campaigns/:tab?" element={<CampaignRoute />} />
+        <Route path="invoices/add" element={<InvoiceCreatePage />} />
         <Route path="invoices/:bucket?" element={<InvoicesPageRoute />} />
         <Route path="reports/:report?" element={<ReportsPage />} />
         <Route path="invoice-reports/:report" element={<ReportsPage />} />
