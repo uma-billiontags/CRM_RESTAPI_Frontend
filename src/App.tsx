@@ -12,6 +12,7 @@ import { InsertionOrderPage } from './features/insertionOrder/InsertionOrderPage
 import { InsertionOrderDetailPage } from './features/insertionOrder/InsertionOrderDetailPage'
 import { ImportLineItemsPage } from './features/insertionOrder/ImportLineItemsPage'
 import { InvoicesPage } from './features/invoices/InvoicesPage'
+import { NotPaidInvoicesPage } from './features/invoices/NotPaidInvoicesPage'
 import { InvoiceCreatePage } from './features/invoices/InvoiceCreatePage'
 import { ReportsPage } from './features/reports/ReportsPage'
 import { BulkReportUploadPage, DailyLineItemReportsPage, LineItemPerformancePage } from './features/deliveryReports/DeliveryReportsPages'
@@ -101,6 +102,12 @@ function App() {
 
 function InvoicesPageRoute() {
   const { bucket = 'all' } = useParams()
+  if (bucket === 'not-paid') return <NotPaidInvoicesPage />
+  if (bucket === 'overdue') return <NotPaidInvoicesPage bucket="overdue" />
+  if (bucket === 'partial') return <NotPaidInvoicesPage bucket="partial" />
+  if (bucket === 'partial-overdue') return <NotPaidInvoicesPage bucket="partial-overdue" />
+  if (bucket === 'paid') return <NotPaidInvoicesPage bucket="paid" />
+  if (bucket === 'all' || bucket === 'allinvoice') return <NotPaidInvoicesPage bucket="all" />
   return <InvoicesPage initialBucket={bucket} />
 }
 

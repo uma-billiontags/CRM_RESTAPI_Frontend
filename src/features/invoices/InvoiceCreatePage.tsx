@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { apiRequest } from '../categories/categoriesApi'
 import './invoices.css'
 
@@ -26,7 +26,10 @@ function localToday() { const date = new Date(); return `${date.getFullYear()}-$
 
 export function InvoiceCreatePage() {
   const navigate = useNavigate()
-  const [form, setForm] = useState(blank)
+  const location = useLocation()
+  const requestedStatus = new URLSearchParams(location.search).get('status')
+  const initialStatus = requestedStatus === 'Paid' ? 'Paid' : requestedStatus === 'Partially Paid' || requestedStatus === 'Partially Paid and Overdue' ? 'Partial Paid' : 'Not Paid'
+  const [form, setForm] = useState({ ...blank, status: initialStatus })
   const [options, setOptions] = useState<Options>(emptyOptions)
   const [loading, setLoading] = useState(false)
   const [saving, setSaving] = useState(false)

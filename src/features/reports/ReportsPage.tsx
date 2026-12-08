@@ -12,6 +12,28 @@ type Row = Record<string, unknown>
 type ReportData = { report: string; title: string; count: number; page: number; page_size: number; results: Row[]; columns: Column[] }
 type Options = { reports: Option[]; companies: Option[]; campaigns: Option[]; sub_campaigns: Option[] }
 const invoiceAliases: Record<string, string> = { summary: 'invoice-summary', reconciliation: 'invoice-reconciliation' }
+function normalizeOptions(value: unknown): Options {
+  const source = value && typeof value === 'object' ? value as Partial<Options> : {}
+  return {
+    reports: Array.isArray(source.reports) ? source.reports.filter((item): item is Option => !!item && typeof item === 'object' && 'id' in item && 'label' in item) : [],
+    companies: Array.isArray(source.companies) ? source.companies.filter((item): item is Option => !!item && typeof item === 'object' && 'id' in item && 'label' in item) : [],
+    campaigns: Array.isArray(source.campaigns) ? source.campaigns.filter((item): item is Option => !!item && typeof item === 'object' && 'id' in item && 'label' in item) : [],
+    sub_campaigns: Array.isArray(source.sub_campaigns) ? source.sub_campaigns.filter((item): item is Option => !!item && typeof item === 'object' && 'id' in item && 'label' in item) : [],
+  }
+}
+function normalizeReport(value: unknown): ReportData | null {
+  if (!value || typeof value !== 'object') return null
+  const source = value as Partial<ReportData>
+  return {
+    report: typeof source.report === 'string' ? source.report : '',
+    title: typeof source.title === 'string' ? source.title : '',
+    count: Number.isFinite(source.count) ? Number(source.count) : 0,
+    page: Number.isFinite(source.page) ? Number(source.page) : 1,
+    page_size: Number.isFinite(source.page_size) ? Number(source.page_size) : 100,
+    results: Array.isArray(source.results) ? source.results.filter((row): row is Row => !!row && typeof row === 'object') : [],
+    columns: Array.isArray(source.columns) ? source.columns.filter((column): column is Column => !!column && typeof column === 'object' && 'key' in column && 'label' in column) : [],
+  }
+}
 function readPath(row: Row, path: string): unknown { return path.split('.').reduce<unknown>((value, key) => Array.isArray(value) ? value[Number(key)] : value && typeof value === 'object' ? (value as Record<string, unknown>)[key] : undefined, row) }
 function display(value: unknown): string { if (value === null || value === undefined || value === '') return '—'; if (typeof value === 'object') return JSON.stringify(value); if (typeof value === 'number') return value.toLocaleString(undefined, { maximumFractionDigits: 2 }); return String(value) }
 
@@ -34,15 +56,15 @@ function GenericReportsPage() {
   const [reportOn, setReportOn] = useState(''); const [reportMonth, setReportMonth] = useState(''); const [fy, setFy] = useState(String(new Date().getFullYear() - (new Date().getMonth() < 3 ? 1 : 0)))
   const [page, setPage] = useState(1); const [loading, setLoading] = useState(false); const [exporting, setExporting] = useState(false); const [error, setError] = useState('')
 
-  useEffect(() => { void apiRequest<Options>('/api/reports/options/').then(setOptions).catch((e) => setError(e instanceof Error ? e.message : 'Could not load report filters.')) }, [])
+  useEffect(() => { void apiRequest<unknown>('/api/reports/options/').then((value) => setOptions(normalizeOptions(value))).catch((e) => setError(e instanceof Error ? e.message : 'Could not load report filters.')) }, [])
   useEffect(() => {
     const query = new URLSearchParams()
     for (const [key, value] of Object.entries({ company, campaign, sub_campaign: subCampaign, date, start_date: startDate, end_date: endDate, report_on: reportOn, report_month: reportMonth, fy })) if (value) query.set(key, value)
     let active = true
     setLoading(true); setError('')
-    void apiRequest<Options>(`/api/reports/options/?${company ? `company=${company}` : ''}${campaign ? `${company ? '&' : ''}campaign=${campaign}` : ''}`).then((result) => { if (active) setOptions(result) }).catch(() => undefined)
-    apiRequest<ReportData>(`/api/reports/${report}/?${query.toString()}${query.size ? '&' : ''}page=${page}&page_size=100`)
-      .then((result) => { if (active) setData(result) })
+    void apiRequest<unknown>(`/api/reports/options/?${company ? `company=${company}` : ''}${campaign ? `${company ? '&' : ''}campaign=${campaign}` : ''}`).then((result) => { if (active) setOptions(normalizeOptions(result)) }).catch(() => undefined)
+    apiRequest<unknown>(`/api/reports/${report}/?${query.toString()}${query.size ? '&' : ''}page=${page}&page_size=100`)
+      .then((result) => { if (active) setData(normalizeReport(result)) })
       .catch((e) => { if (active) setError(e instanceof Error ? e.message : 'Could not load this report.') })
       .finally(() => { if (active) setLoading(false) })
     return () => { active = false }
